@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Info } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, Info } from "lucide-react";
 import { useApi } from "../lib/useApi";
 import { api, errorMessage } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
@@ -12,7 +12,14 @@ const rules = [
   "The timer starts when you press Start and keeps running even if you close the page.",
   "Your answers save as you go. If you leave, you can resume from where you stopped.",
   "When time is up, the test is submitted automatically.",
-  "Switching tabs is noted on your result. Stay on this page for the real-exam feel.",
+  "The test opens in full screen. Leaving full screen or switching tabs is noted on your result.",
+];
+
+const strictRules = (max) => [
+  "Strict mode: your front camera must stay on. It checks that you are present, alone and looking at the screen.",
+  "The camera check runs only on your device. No video or photo is uploaded.",
+  `After ${max} warnings (leaving full screen, switching tabs, face not visible, another person, looking away) the test is submitted automatically.`,
+  "Sit in good light, keep your face in view, and close other apps before you start.",
 ];
 
 export default function TestIntro() {
@@ -56,9 +63,16 @@ export default function TestIntro() {
 
       <div className="flex flex-col gap-6 rounded-2xl border border-line bg-white p-6 shadow-card md:p-8">
         <div>
-          <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-bold text-brand uppercase">
-            {test.type === "pyq" ? "Previous-year paper" : "Mock test"}
-          </span>
+          <div className="flex flex-wrap gap-2">
+            <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-bold text-brand uppercase">
+              {test.type === "pyq" ? "Previous-year paper" : "Mock test"}
+            </span>
+            {test.strictMode && (
+              <span className="flex items-center gap-1 rounded-full bg-warn-soft px-2.5 py-1 text-[11px] font-bold text-warn uppercase">
+                <Camera className="size-3.5" aria-hidden="true" /> Strict mode
+              </span>
+            )}
+          </div>
           <h1 className="mt-3 text-[26px] font-extrabold text-ink md:text-[30px]">{test.title}</h1>
         </div>
 
@@ -85,7 +99,7 @@ export default function TestIntro() {
         <div>
           <h2 className="text-sm font-extrabold text-ink">Before you start</h2>
           <ul className="mt-2 flex flex-col gap-2">
-            {rules.map((r) => (
+            {[...rules, ...(test.strictMode ? strictRules(test.maxWarnings || 3) : [])].map((r) => (
               <li key={r} className="flex gap-2 text-sm text-muted">
                 <Info className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
                 {r}

@@ -28,6 +28,21 @@ function Stat({ label, value, note, highlight }) {
   );
 }
 
+const WARNING_LABEL = {
+  tab_switch: "switched tabs",
+  fullscreen_exit: "left full screen",
+  no_face: "face not visible",
+  multiple_faces: "another person seen",
+  looking_away: "looked away",
+  camera_off: "camera turned off",
+};
+
+// "3 warnings: switched tabs ×2, looked away ×1"
+function warningSummary(breakdown, total) {
+  const parts = Object.entries(breakdown || {}).map(([k, n]) => `${WARNING_LABEL[k] || k} ×${n}`);
+  return `${total} warning${total > 1 ? "s" : ""}${parts.length ? `: ${parts.join(", ")}` : ""}`;
+}
+
 export default function Result() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -95,13 +110,22 @@ export default function Result() {
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <span className="self-start rounded-full bg-success-soft px-2.5 py-1 text-[11px] font-bold text-success">
-            {data.status === "auto_submitted" ? "Time up · auto-submitted" : "Completed"} · {formatDate(data.submittedAt)}
+          <span
+            className={`self-start rounded-full px-2.5 py-1 text-[11px] font-bold ${
+              data.endedReason === "warnings" ? "bg-warn-soft text-warn" : "bg-success-soft text-success"
+            }`}
+          >
+            {data.endedReason === "warnings"
+              ? "Auto-submitted · too many warnings"
+              : data.status === "auto_submitted"
+                ? "Time up · auto-submitted"
+                : "Completed"}{" "}
+            · {formatDate(data.submittedAt)}
           </span>
           <h1 className="text-[28px] leading-tight font-extrabold text-ink md:text-[34px]">A stronger you, one mock at a time.</h1>
           <p className="text-xs text-muted">
             {user?.name} · {data.test.title}
-            {data.warnings > 0 && ` · Left the test ${data.warnings} time${data.warnings > 1 ? "s" : ""}`}
+            {data.warnings > 0 && ` · ${warningSummary(data.warningBreakdown, data.warnings)}`}
           </p>
         </div>
         {examSlug && (

@@ -17,8 +17,8 @@ exports.saveAnswer = asyncHandler(async (req, res) => {
 });
 
 exports.warning = asyncHandler(async (req, res) => {
-  await service.addWarning(req.user._id, req.params.id, req.body.kind);
-  res.json({ success: true });
+  const data = await service.addWarning(req.user._id, req.params.id, req.body.kind);
+  res.json({ success: true, data });
 });
 
 exports.submit = asyncHandler(async (req, res) => {

@@ -16,6 +16,8 @@ const meta = {
   sequence: z.number().int().min(0).optional(),
   durationMinutes: z.number().int().min(1).max(600),
   marking: marking.optional(),
+  strictMode: z.boolean().optional(),
+  maxWarnings: z.number().int().min(1).max(20).optional(),
 };
 
 const section = z.object({

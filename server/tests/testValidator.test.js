@@ -45,3 +45,22 @@ test("publish schema", () => {
   expect(v.publishSchema.safeParse({ isPublished: true }).success).toBe(true);
   expect(v.publishSchema.safeParse({}).success).toBe(false);
 });
+
+describe("strict mode fields", () => {
+  const { createTest, updateTest } = require("../src/validators/test.validator");
+  const base = {
+    title: "Polity strict",
+    exam: "507f1f77bcf86cd799439011",
+    type: "mock",
+    durationMinutes: 60,
+    sections: [{ title: "S1", questions: ["507f1f77bcf86cd799439012"] }],
+  };
+  test("accepts strictMode + maxWarnings", () => {
+    expect(createTest.safeParse({ ...base, strictMode: true, maxWarnings: 3 }).success).toBe(true);
+    expect(updateTest.safeParse({ strictMode: false }).success).toBe(true);
+  });
+  test("rejects a warning limit outside 1-20", () => {
+    expect(createTest.safeParse({ ...base, strictMode: true, maxWarnings: 0 }).success).toBe(false);
+    expect(createTest.safeParse({ ...base, strictMode: true, maxWarnings: 50 }).success).toBe(false);
+  });
+});

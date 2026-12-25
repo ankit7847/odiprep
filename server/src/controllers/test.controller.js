@@ -28,6 +28,8 @@ exports.getOne = asyncHandler(async (req, res) => {
       exam: test.exam,
       durationMinutes: test.durationMinutes,
       marking: test.marking,
+      strictMode: Boolean(test.strictMode),
+      maxWarnings: test.maxWarnings || 3,
       totalQuestions: test.totalQuestions,
       totalMarks: test.totalMarks,
       sections,

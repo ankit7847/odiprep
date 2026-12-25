@@ -11,7 +11,7 @@ const exams = [
   { name: "OPSC OCS", slug: "opsc-ocs", board: "OPSC", order: 3 },
   { name: "OTET", slug: "otet", board: "BSE Odisha", order: 4 },
   { name: "OSSTET", slug: "osstet", board: "BSE Odisha", order: 5 },
-  { name: "B.Ed Entrance", slug: "bed-entrance", board: "Higher Education, Odisha", order: 6 },
+  { name: "B.Ed Entrance", slug: "bed-entrance", board: "Higher Education, Odisha", order: 0 }, // shown first (exam season),
 ];
 
 const subjects = {

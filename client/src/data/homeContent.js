@@ -13,12 +13,12 @@ import {
 
 // Exam cards on the home page. `slug` matches the exams seeded in the database.
 export const examCards = [
+  { slug: "bed-entrance", icon: NotebookPen, name: "B.Ed Entrance", board: "Higher Education Department, Odisha", detail: "Teacher education entrance" },
   { slug: "ossc-cgl", icon: Landmark, name: "OSSC CGL", board: "Odisha Staff Selection Commission", detail: "Combined graduate level" },
   { slug: "osssc-ri", icon: Files, name: "OSSSC", board: "Odisha Sub-ordinate Staff Selection Commission", detail: "RI · ARI · Amin · CRE" },
   { slug: "opsc-ocs", icon: Building2, name: "OPSC OCS", board: "Odisha Public Service Commission", detail: "Odisha civil services" },
   { slug: "otet", icon: GraduationCap, name: "OTET", board: "Board of Secondary Education, Odisha", detail: "Teacher eligibility test" },
   { slug: "osstet", icon: BookOpen, name: "OSSTET", board: "Board of Secondary Education, Odisha", detail: "Secondary teacher eligibility" },
-  { slug: "bed-entrance", icon: NotebookPen, name: "B.Ed Entrance", board: "Higher Education Department, Odisha", detail: "Teacher education entrance" },
 ];
 
 export const features = [

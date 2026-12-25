@@ -19,6 +19,7 @@ import AdminUpload from "./pages/admin/Upload";
 import AdminTests from "./pages/admin/Tests";
 import TestEditor from "./pages/admin/TestEditor";
 import ComingSoon from "./pages/ComingSoon";
+import DailyQuiz from "./pages/DailyQuiz";
 import NotFound from "./pages/NotFound";
 
 export default function App() {
@@ -54,7 +55,7 @@ export default function App() {
         />
 
         {/* Next pages */}
-        <Route path="daily-quiz" element={<ComingSoon title="Daily Quiz" />} />
+        <Route path="daily-quiz" element={<DailyQuiz />} />
         <Route path="forgot-password" element={<ComingSoon title="Reset your password" />} />
         <Route
           path="dashboard"

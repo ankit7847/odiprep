@@ -21,6 +21,12 @@ async function start(userId, testId) {
   if (!test) throw new ApiError(404, "Test not found");
   if (!test.totalQuestions) throw new ApiError(400, "This test has no questions yet");
 
+  // Daily quiz: one go per student
+  if (test.type === "daily_quiz") {
+    const done = await Attempt.findOne({ user: userId, test: test._id, status: { $in: ["submitted", "auto_submitted"] } }).select("_id");
+    if (done) throw new ApiError(409, "You have already taken today's quiz. Come back tomorrow!");
+  }
+
   // Resume an unfinished attempt instead of starting a new one
   const existing = await Attempt.findOne({ user: userId, test: test._id, status: "in_progress" });
   if (existing) {

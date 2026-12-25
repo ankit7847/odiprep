@@ -65,7 +65,7 @@ export default function TestIntro() {
         <div>
           <div className="flex flex-wrap gap-2">
             <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-bold text-brand uppercase">
-              {test.type === "pyq" ? "Previous-year paper" : "Mock test"}
+              {test.type === "pyq" ? "Previous-year paper" : test.type === "daily_quiz" ? "Daily quiz" : "Mock test"}
             </span>
             {test.strictMode && (
               <span className="flex items-center gap-1 rounded-full bg-warn-soft px-2.5 py-1 text-[11px] font-bold text-warn uppercase">

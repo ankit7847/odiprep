@@ -34,7 +34,7 @@ All responses: `{ success, data, message }`. Lists support `?page=1&limit=20`.
 | Method | Endpoint | Access | Notes |
 |---|---|---|---|
 | GET | `/:slug` | 🔓 | test info: duration, marking, sections, question count (no questions) |
-| GET | `/daily-quiz/today` | 👤 | today's quiz |
+| GET | `/daily-quiz/today?exam=` | optional | Today's quiz per exam (auto-made on first visit, 10 Qs / 10 min), your attempt, top 3, players, nextQuizAt |
 
 ## 5. Attempts (mock test engine) — `/api/attempts`
 | Method | Endpoint | Access | Body / Notes |

@@ -11,6 +11,10 @@ import { ErrorState, Loading } from "../components/ui/PageState";
 import QuestionCard from "../components/exam/QuestionCard";
 import QuestionPalette, { questionStatus } from "../components/exam/QuestionPalette";
 import SubmitDialog from "../components/exam/SubmitDialog";
+import ExamGate from "../components/exam/ExamGate";
+import CameraPreview from "../components/exam/CameraPreview";
+import { enterFullscreen, exitFullscreen, fullscreenSupported, isFullscreen, onFullscreenChange } from "../lib/fullscreen";
+import { useFaceWatch } from "../lib/useFaceWatch";
 
 const smallBtn =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-3.5 text-xs font-bold text-brand transition-colors hover:border-brand disabled:opacity-50";
@@ -30,13 +34,58 @@ export default function ExamScreen() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [warnings, setWarnings] = useState(0);
+  const [started, setStarted] = useState(false); // passed the start screen
+  const [resuming, setResuming] = useState(false);
+  const [isFull, setIsFull] = useState(isFullscreen);
+  const [fsFailed, setFsFailed] = useState(false); // browser refused full screen: carry on without it
+  const fsSupported = useMemo(fullscreenSupported, []);
 
   const offsetRef = useRef(0); // server clock - browser clock
   const openedAtRef = useRef(Date.now()); // when the current question was opened
   const queueRef = useRef(Promise.resolve()); // saves run one after another, in order
   const finishedRef = useRef(false);
+  const startedRef = useRef(false);
+  const lastReportRef = useRef(0);
+  const stopCameraRef = useRef(() => {});
 
-  const goToResult = useCallback(() => navigate(`/attempt/${id}/result`, { replace: true }), [navigate, id]);
+  const goToResult = useCallback(() => {
+    finishedRef.current = true;
+    stopCameraRef.current();
+    exitFullscreen();
+    navigate(`/attempt/${id}/result`, { replace: true });
+  }, [navigate, id]);
+
+  const strict = Boolean(exam?.test.strictMode);
+  const maxWarnings = exam?.test.maxWarnings || 3;
+
+  // ---------- Warnings ----------
+  // One action can fire several events (switching apps also leaves full screen), so count once per 2 s.
+  const report = useCallback(
+    (kind) => {
+      if (finishedRef.current || !startedRef.current) return;
+      const now = Date.now();
+      if (now - lastReportRef.current < 2000) return;
+      lastReportRef.current = now;
+      setWarnings((w) => w + 1);
+      api
+        .post(`/attempts/${id}/warning`, { kind })
+        .then((r) => {
+          const d = r.data.data;
+          if (!d) return;
+          setWarnings(d.count);
+          if (d.autoSubmitted) goToResult();
+        })
+        .catch((err) => {
+          if (err?.response?.status === 409) goToResult();
+        });
+    },
+    [id, goToResult]
+  );
+
+  const face = useFaceWatch({ enabled: strict, onViolation: report });
+  useEffect(() => {
+    stopCameraRef.current = face.stop;
+  }, [face.stop]);
 
   // ---------- Load ----------
   const load = useCallback(async () => {
@@ -47,6 +96,8 @@ export default function ExamScreen() {
       if (p.finished) return goToResult();
       offsetRef.current = new Date(p.serverNow).getTime() - Date.now();
       setExam({ test: p.test, sections: p.sections, endsAt: new Date(p.endsAt).getTime() });
+      setWarnings(p.warnings || 0);
+      setResuming(Boolean(p.lastQuestionIndex || p.questions.some((q) => q.selectedOption)));
       setQuestions(p.questions);
       const start = Math.min(p.lastQuestionIndex || 0, p.questions.length - 1);
       setCurrent(start);
@@ -141,18 +192,39 @@ export default function ExamScreen() {
     if (exam && timeLeftSec === 0) submit(); // time is up
   }, [exam, timeLeftSec, submit]);
 
-  // ---------- Tab switch warning ----------
+  // ---------- Tab switch + full screen ----------
   useEffect(() => {
-    if (!exam) return;
+    if (!exam) return undefined;
     const onVis = () => {
-      if (document.visibilityState === "hidden" && !finishedRef.current) {
-        setWarnings((w) => w + 1);
-        api.post(`/attempts/${id}/warning`, { kind: "tab_switch" }).catch(() => {});
-      }
+      if (document.visibilityState === "hidden") report("tab_switch");
     };
     document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
-  }, [exam, id]);
+    const offFs = onFullscreenChange(() => {
+      const full = isFullscreen();
+      setIsFull(full);
+      if (!full) report("fullscreen_exit");
+    });
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      offFs();
+    };
+  }, [exam, report]);
+
+  // Leave full screen if the student navigates away from the test
+  useEffect(() => () => exitFullscreen(), []);
+
+  const enter = async () => {
+    if (fsSupported && !fsFailed && !isFullscreen()) {
+      try {
+        await enterFullscreen();
+        setIsFull(true);
+      } catch {
+        setFsFailed(true);
+      }
+    }
+    startedRef.current = true;
+    setStarted(true);
+  };
 
   // ---------- Derived ----------
   const counts = useMemo(() => {
@@ -176,6 +248,11 @@ export default function ExamScreen() {
   const currentSection = sectionInfo.find((s) => String(s._id) === String(q.section));
   const lowTime = timeLeftSec <= 60;
   const isLast = current === questions.length - 1;
+
+  let gate = null;
+  if (!started) gate = "start";
+  else if (strict && face.status !== "ready") gate = "camera";
+  else if (fsSupported && !fsFailed && !isFull) gate = "fullscreen";
 
   return (
     <div className="min-h-screen bg-canvas">
@@ -254,7 +331,9 @@ export default function ExamScreen() {
           {warnings > 0 && (
             <p role="status" className="flex items-center gap-2 rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">
               <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
-              You left the test {warnings === 1 ? "once" : `${warnings} times`}. This is noted on your result.
+              {strict
+                ? `Warning ${warnings} of ${maxWarnings}. At ${maxWarnings} the test submits automatically.`
+                : `You left the test ${warnings === 1 ? "once" : `${warnings} times`}. This is noted on your result.`}
             </p>
           )}
         </div>
@@ -308,6 +387,23 @@ export default function ExamScreen() {
           <QuestionPalette questions={questions} current={current} onJump={goTo} counts={counts} />
         </aside>
       </main>
+
+      {strict && <CameraPreview ref={face.videoRef} status={face.status} issue={face.issue} />}
+
+      {gate && !submitting && (
+        <ExamGate
+          reason={gate}
+          resuming={resuming}
+          issue={face.issue}
+          strict={strict}
+          maxWarnings={maxWarnings}
+          warnings={warnings}
+          fsSupported={fsSupported && !fsFailed}
+          cameraStatus={face.status}
+          onEnter={enter}
+          onRetryCamera={face.retry}
+        />
+      )}
 
       <SubmitDialog
         open={confirmOpen}

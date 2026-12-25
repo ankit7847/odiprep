@@ -25,9 +25,12 @@ const sectionResultSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// tab_switch / fullscreen_exit: every test. The rest only in strict mode (camera check runs in the browser).
+const WARNING_KINDS = ["tab_switch", "fullscreen_exit", "no_face", "multiple_faces", "looking_away", "camera_off"];
+
 const warningSchema = new mongoose.Schema(
   {
-    kind: { type: String, enum: ["tab_switch", "fullscreen_exit"], required: true },
+    kind: { type: String, enum: WARNING_KINDS, required: true },
     at: { type: Date, default: Date.now },
   },
   { _id: false }
@@ -52,8 +55,9 @@ const attemptSchema = new mongoose.Schema(
     answers: [answerSchema],
     lastQuestionIndex: { type: Number, default: 0 }, // resume where left off
 
-    // Light integrity checks (no camera)
+    // Integrity checks: tab switch / full screen exit, plus camera checks in strict mode
     warnings: [warningSchema],
+    endedReason: { type: String, enum: ["time_up", "warnings", null], default: null }, // why it was auto-submitted
 
     // Result (filled on submit)
     result: {
@@ -77,3 +81,4 @@ attemptSchema.index({ test: 1, "result.score": -1 }); // leaderboard / rank
 attemptSchema.index({ user: 1, submittedAt: -1 });   // dashboard score trend
 
 module.exports = mongoose.model("Attempt", attemptSchema);
+module.exports.WARNING_KINDS = WARNING_KINDS;

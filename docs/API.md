@@ -42,7 +42,7 @@ All responses: `{ success, data, message }`. Lists support `?page=1&limit=20`.
 | POST | `/` | 👤 | `{ testId }` → start, or resume existing `in_progress` attempt. Returns questions **without answers** + `endsAt` |
 | GET | `/:id` | 👤 | resume: questions, saved answers, `lastQuestionIndex`, time left |
 | PATCH | `/:id/answer` | 👤 | `{ questionId, selectedOption, markedForReview, timeSpentSec }` — autosave each answer |
-| POST | `/:id/warning` | 👤 | `{ kind: "tab_switch" \| "fullscreen_exit" }` |
+| POST | `/:id/warning` | 👤 | `{ kind }`: tab_switch, fullscreen_exit; strict mode also no_face, multiple_faces, looking_away, camera_off. Returns `{ count, max, strict, autoSubmitted }` |
 | POST | `/:id/submit` | 👤 | score with negative marking, update TopicStat, Mistake, DailyActivity, streak |
 | GET | `/:id/result` | 👤 | score, rank, accuracy, section-wise, time taken |
 | GET | `/:id/review` | 👤 | every question with my answer, correct answer, explanation |

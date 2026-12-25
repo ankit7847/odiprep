@@ -33,7 +33,7 @@ exports.list = asyncHandler(async (req, res) => {
 
   const tests = await Test.find(filter)
     .sort({ createdAt: -1 })
-    .select("title slug exam type year sequence durationMinutes marking totalQuestions isPublished publishedAt createdAt")
+    .select("title slug exam type year sequence durationMinutes marking strictMode totalQuestions isPublished publishedAt createdAt")
     .populate("exam", "name slug")
     .lean();
 

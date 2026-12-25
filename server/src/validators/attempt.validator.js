@@ -14,6 +14,8 @@ const answerSchema = z
   })
   .strict();
 
-const warningSchema = z.object({ kind: z.enum(["tab_switch", "fullscreen_exit"]) }).strict();
+const warningSchema = z
+  .object({ kind: z.enum(["tab_switch", "fullscreen_exit", "no_face", "multiple_faces", "looking_away", "camera_off"]) })
+  .strict();
 
 module.exports = { startSchema, answerSchema, warningSchema };

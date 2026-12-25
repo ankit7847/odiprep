@@ -8,7 +8,7 @@ import { ErrorState, Loading } from "../../components/ui/PageState";
 import QuestionPicker from "../../components/admin/QuestionPicker";
 import { Field, Notice, PageHeader, Select, StatusPill, inputCls } from "../../components/admin/ui";
 
-const blankMeta = { title: "", exam: "", type: "mock", year: "", sequence: "", durationMinutes: "60", correct: "1", negative: "0.25" };
+const blankMeta = { title: "", exam: "", type: "mock", year: "", sequence: "", durationMinutes: "60", correct: "1", negative: "0.25", strictMode: false, maxWarnings: "3" };
 let keySeq = 0;
 const newSection = (title = "", subject = "") => ({ key: ++keySeq, title, subject, questions: [], count: "25", picking: false });
 
@@ -21,6 +21,8 @@ const metaBody = (m) => ({
   ...(m.sequence !== "" && { sequence: Number(m.sequence) }),
   durationMinutes: Number(m.durationMinutes),
   marking: { correct: Number(m.correct), negative: Number(m.negative) },
+  strictMode: m.strictMode,
+  maxWarnings: Number(m.maxWarnings) || 3,
 });
 
 export default function TestEditor() {
@@ -53,6 +55,8 @@ export default function TestEditor() {
           durationMinutes: String(t.durationMinutes),
           correct: String(t.marking.correct),
           negative: String(t.marking.negative),
+          strictMode: Boolean(t.strictMode),
+          maxWarnings: String(t.maxWarnings || 3),
         });
         setSections(t.sections.map((s) => ({ ...newSection(s.title, s.subject || ""), questions: s.questions })));
         setInfo({ isPublished: t.isPublished, attempts: t.attempts, slug: t.slug, totalQuestions: t.totalQuestions });
@@ -236,6 +240,22 @@ export default function TestEditor() {
             <Field label="− Wrong">
               <input required type="number" step="0.05" min="0" value={meta.negative} onChange={(e) => setM({ negative: e.target.value })} disabled={locked} className={inputCls} />
             </Field>
+          </div>
+          <div className="flex flex-col gap-3 rounded-xl border border-line bg-canvas p-4 sm:col-span-2 lg:col-span-4 md:flex-row md:items-center md:justify-between">
+            <label className="flex cursor-pointer items-start gap-3">
+              <input type="checkbox" checked={meta.strictMode} onChange={(e) => setM({ strictMode: e.target.checked })} className="mt-1 size-4 accent-brand" />
+              <span className="flex flex-col">
+                <span className="text-sm font-bold text-ink">Strict mode</span>
+                <span className="text-xs text-muted">
+                  Camera check (face present, one person, looking at screen) + full screen. The test submits itself after the warning limit. Use for prize or scholarship tests.
+                </span>
+              </span>
+            </label>
+            {meta.strictMode && (
+              <Field label="Warning limit" className="md:w-40">
+                <input type="number" min="1" max="20" value={meta.maxWarnings} onChange={(e) => setM({ maxWarnings: e.target.value })} className={inputCls} />
+              </Field>
+            )}
           </div>
         </section>
 

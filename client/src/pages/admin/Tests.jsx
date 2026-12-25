@@ -57,7 +57,7 @@ export default function Tests() {
                     </Link>
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted">
                       <StatusPill status={t.isPublished ? "live" : "draft"} />
-                      <span>{t.exam?.name}</span>·<span>{typeLabel[t.type]}</span>
+                      <span>{t.exam?.name}</span>·<span>{typeLabel[t.type]}</span>{t.strictMode && <><span>·</span><span className="font-bold text-warn">Strict</span></>}
                       {t.year && <>·<span>{t.year}</span></>}·<span>{t.totalQuestions} questions</span>·<span>{t.durationMinutes} min</span>·
                       <span>
                         {t.attempts} attempt{t.attempts === 1 ? "" : "s"}

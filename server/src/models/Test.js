@@ -27,6 +27,10 @@ const testSchema = new mongoose.Schema(
     },
     sections: [sectionSchema],
 
+    // Strict mode: camera check + full screen, auto-submit after maxWarnings
+    strictMode: { type: Boolean, default: false },
+    maxWarnings: { type: Number, default: 3, min: 1, max: 20 },
+
     // Denormalised for listing pages
     totalQuestions: { type: Number, default: 0 },
     totalMarks: { type: Number, default: 0 },

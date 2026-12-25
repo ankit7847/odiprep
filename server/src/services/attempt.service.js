@@ -4,6 +4,7 @@ const { scoreAttempt } = require("./scoring");
 const progress = require("./progress.service");
 
 const GRACE_MS = 5 * 1000; // allow last answer saved a few seconds after time runs out (slow network)
+const WARNING_GAP_MS = 5 * 1000; // the same kind of warning is counted once per 5 seconds (browsers fire some events twice)
 
 const isExpired = (attempt, now = Date.now()) => now > attempt.endsAt.getTime();
 
@@ -24,7 +25,7 @@ async function start(userId, testId) {
   const existing = await Attempt.findOne({ user: userId, test: test._id, status: "in_progress" });
   if (existing) {
     if (!isExpired(existing)) return { attempt: existing, test, resumed: true };
-    await finalize(existing, "auto_submitted"); // time ran out while away
+    await finalize(existing, "auto_submitted", "time_up"); // time ran out while away
   }
 
   const now = new Date();
@@ -55,7 +56,10 @@ async function buildExamPayload(attempt, test) {
       title: test.title,
       durationMinutes: test.durationMinutes,
       marking: test.marking,
+      strictMode: Boolean(test.strictMode),
+      maxWarnings: test.maxWarnings || 3,
     },
+    warnings: attempt.warnings.length,
     endsAt: attempt.endsAt,
     serverNow: new Date(), // client syncs its clock to this
     timeLeftSec: Math.max(0, Math.floor((attempt.endsAt - Date.now()) / 1000)),
@@ -77,7 +81,7 @@ async function buildExamPayload(attempt, test) {
 async function getForExam(userId, attemptId) {
   const attempt = await findOwnAttempt(userId, attemptId);
   if (attempt.status === "in_progress" && isExpired(attempt)) {
-    await finalize(attempt, "auto_submitted");
+    await finalize(attempt, "auto_submitted", "time_up");
   }
   if (attempt.status !== "in_progress") {
     return { attemptId: attempt._id, status: attempt.status, finished: true };
@@ -90,7 +94,7 @@ async function saveAnswer(userId, attemptId, body) {
   const attempt = await findOwnAttempt(userId, attemptId);
   if (attempt.status !== "in_progress") throw new ApiError(409, "Test already submitted");
   if (Date.now() > attempt.endsAt.getTime() + GRACE_MS) {
-    await finalize(attempt, "auto_submitted");
+    await finalize(attempt, "auto_submitted", "time_up");
     throw new ApiError(410, "Time is over, test submitted");
   }
 
@@ -110,12 +114,32 @@ async function saveAnswer(userId, attemptId, body) {
   if (!res.matchedCount) throw new ApiError(400, "Question is not part of this test");
 }
 
+// Records a warning. In strict mode the test is submitted once maxWarnings is reached.
 async function addWarning(userId, attemptId, kind) {
-  const res = await Attempt.updateOne(
-    { _id: attemptId, user: userId, status: "in_progress" },
-    { $push: { warnings: { kind, at: new Date() } } }
+  const attempt = await findOwnAttempt(userId, attemptId);
+  if (attempt.status !== "in_progress") throw new ApiError(409, "Test is not running");
+
+  const now = new Date();
+  // Push only if the same kind wasn't recorded in the last few seconds
+  const updated = await Attempt.findOneAndUpdate(
+    {
+      _id: attempt._id,
+      status: "in_progress",
+      warnings: { $not: { $elemMatch: { kind, at: { $gt: new Date(now - WARNING_GAP_MS) } } } },
+    },
+    { $push: { warnings: { kind, at: now } } },
+    { new: true }
   );
-  if (!res.matchedCount) throw new ApiError(409, "Test is not running");
+  const current = updated || (await Attempt.findById(attempt._id));
+  const count = current.warnings.length;
+
+  const test = await Test.findById(attempt.test).select("strictMode maxWarnings").lean();
+  const max = test?.maxWarnings || 3;
+  if (test?.strictMode && count >= max && current.status === "in_progress") {
+    await finalize(current, "auto_submitted", "warnings");
+    return { count, max, strict: true, autoSubmitted: true };
+  }
+  return { count, max, strict: Boolean(test?.strictMode), autoSubmitted: false };
 }
 
 // ---------- Submit ----------
@@ -123,10 +147,10 @@ async function addWarning(userId, attemptId, kind) {
 async function submit(userId, attemptId) {
   const attempt = await findOwnAttempt(userId, attemptId);
   if (attempt.status !== "in_progress") return attempt; // already done: return it, don't score twice
-  return finalize(attempt, isExpired(attempt) ? "auto_submitted" : "submitted");
+  return isExpired(attempt) ? finalize(attempt, "auto_submitted", "time_up") : finalize(attempt, "submitted");
 }
 
-async function finalize(attempt, status) {
+async function finalize(attempt, status, endedReason = null) {
   const test = await Test.findById(attempt.test).lean();
   const questions = await Question.find({ _id: { $in: attempt.answers.map((a) => a.question) } })
     .select("correctOption subject topic")
@@ -143,7 +167,7 @@ async function finalize(attempt, status) {
   // Only the first request that flips in_progress -> submitted wins (no double scoring)
   const saved = await Attempt.findOneAndUpdate(
     { _id: attempt._id, status: "in_progress" },
-    { $set: { status, submittedAt: now, answers, result } },
+    { $set: { status, submittedAt: now, answers, result, endedReason } },
     { new: true }
   );
   if (!saved) return Attempt.findById(attempt._id);
@@ -184,7 +208,12 @@ async function getResult(userId, attemptId) {
   const rank = better + 1;
   const percentile = total > 1 ? Math.round(((total - rank) / (total - 1)) * 100) : 100;
 
-  const test = await Test.findById(attempt.test).select("title slug marking exam").populate("exam", "name slug").lean();
+  const test = await Test.findById(attempt.test)
+    .select("title slug marking exam strictMode maxWarnings")
+    .populate("exam", "name slug")
+    .lean();
+  const warningBreakdown = {};
+  attempt.warnings.forEach((w) => (warningBreakdown[w.kind] = (warningBreakdown[w.kind] || 0) + 1));
 
   return {
     attemptId: attempt._id,
@@ -192,6 +221,8 @@ async function getResult(userId, attemptId) {
     test,
     submittedAt: attempt.submittedAt,
     warnings: attempt.warnings.length,
+    warningBreakdown,
+    endedReason: attempt.endedReason || null,
     result: { ...attempt.toObject().result, rank, totalCandidates: total, percentile },
   };
 }

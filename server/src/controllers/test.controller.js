@@ -1,6 +1,7 @@
 const asyncHandler = require("../utils/asyncHandler");
 const ApiError = require("../utils/ApiError");
 const { Test } = require("../models");
+const dailyQuiz = require("../services/dailyQuiz.service");
 
 // GET /api/tests/:slug -> instructions page before starting (no questions here)
 exports.getOne = asyncHandler(async (req, res) => {
@@ -37,15 +38,9 @@ exports.getOne = asyncHandler(async (req, res) => {
   });
 });
 
-// GET /api/tests/daily-quiz/today?exam=<slug>
+// GET /api/tests/daily-quiz/today[?exam=<slug>]
+// Today's quiz for each exam (made on first visit), with the student's attempt and the toppers
 exports.dailyQuizToday = asyncHandler(async (req, res) => {
-  // IST date as "YYYY-MM-DD" — daily quiz slugs end with this date
-  const today = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
-  const filter = { type: "daily_quiz", isPublished: true, slug: new RegExp(`${today}$`) };
-  const quiz = await Test.findOne(filter)
-    .populate("exam", "name slug")
-    .select("title slug durationMinutes totalQuestions exam")
-    .lean();
-  if (!quiz) throw new ApiError(404, "No quiz for today yet");
-  res.json({ success: true, data: quiz });
+  const data = await dailyQuiz.today(req.user?._id, req.query.exam);
+  res.json({ success: true, data });
 });

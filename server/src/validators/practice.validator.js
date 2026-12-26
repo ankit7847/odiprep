@@ -7,8 +7,13 @@ const startPractice = z
     exam: z.string().min(1).max(60), // exam slug
     topic: objectId,
     difficulty: z.enum(["easy", "medium", "hard"]),
-    count: z.number().int().min(1).max(100).optional(), // 10, 20 or the whole level (max 100)
+    set: z.number().int().min(1).max(10), // Test 1 … Test 10
   })
   .strict();
 
-module.exports = { startPractice };
+const listSets = z.object({
+  topic: objectId,
+  difficulty: z.enum(["easy", "medium", "hard"]),
+});
+
+module.exports = { startPractice, listSets };

@@ -1,6 +1,5 @@
-// Topic-wise practice: student picks subject → topic → difficulty and gets a short set
-// of random questions, made just for them. Unseen questions come first.
-const crypto = require("crypto");
+// Topic-wise practice: student picks subject → topic → level, then one of the numbered
+// tests of that level (Easy 50, Medium 40, Hard 20 questions each).
 const { Exam, Subject, Topic, Question, Test, Attempt } = require("../models");
 const ApiError = require("../utils/ApiError");
 
@@ -50,45 +49,111 @@ async function catalog(examSlug) {
   return { exam, subjects: bySubject };
 }
 
-async function sample(match, size) {
-  if (size <= 0) return [];
-  const rows = await Question.aggregate([{ $match: match }, { $sample: { size } }, { $project: { _id: 1 } }]);
-  return rows.map((r) => r._id);
-}
+// Fixed numbered sets per topic + level: Test 1, Test 2 … (same for every student).
+// Questions are taken in upload order, so new uploads only add to the last set or make new sets.
+const SET_SIZE = { easy: 50, medium: 40, hard: 20 };
+const MAX_SETS = 10;
 
-// Make a practice set and return its slug (the student then starts it like any test)
-async function start(user, { exam: examSlug, topic: topicId, difficulty, count = 10 }) {
+async function loadTopicLevel(examSlug, topicId) {
   const exam = await Exam.findOne({ slug: examSlug, isActive: true }).select("name slug marking").lean();
   if (!exam) throw new ApiError(404, "Exam not found");
-  const topic = await Topic.findById(topicId).select("name subject").lean();
+  const topic = await Topic.findById(topicId).select("name slug subject").lean();
   if (!topic) throw new ApiError(404, "Topic not found");
-  const subject = await Subject.findById(topic.subject).select("name").lean();
+  return { exam, topic };
+}
 
-  // Questions this student already saw in earlier practice sets of this topic
-  const earlier = await Test.find({ type: "practice", "practice.user": user._id, "practice.topic": topic._id })
-    .select("sections.questions")
+async function chunks(exam, topic, difficulty) {
+  const rows = await Question.find({ exam: exam._id, topic: topic._id, difficulty, status: "published" })
+    .sort({ createdAt: 1, _id: 1 })
+    .select("_id")
     .lean();
-  const seen = earlier.flatMap((t) => t.sections.flatMap((s) => s.questions));
+  const size = SET_SIZE[difficulty];
+  const out = [];
+  for (let i = 0; i < rows.length && out.length < MAX_SETS; i += size) out.push(rows.slice(i, i + size).map((r) => r._id));
+  return out;
+}
 
-  const base = { exam: exam._id, topic: topic._id, difficulty, status: "published" };
-  let ids = await sample({ ...base, _id: { $nin: seen } }, count);
-  if (ids.length < count) ids = ids.concat(await sample({ ...base, _id: { $nin: ids } }, count - ids.length)); // all seen: repeat some
-  if (!ids.length) throw new ApiError(404, "No questions at this level yet. Try another level.");
+const minutesFor = (n, difficulty) => Math.max(5, Math.ceil((n * SECONDS_PER_QUESTION[difficulty]) / 60));
 
+// List the sets of one topic + level, with this student's last result on each
+async function sets(user, { exam: examSlug, topic: topicId, difficulty }) {
+  const { exam, topic } = await loadTopicLevel(examSlug, topicId);
+  const parts = await chunks(exam, topic, difficulty);
+
+  let byNo = new Map();
+  if (user && parts.length) {
+    const tests = await Test.find({ type: "practice", exam: exam._id, "practice.topic": topic._id, "practice.difficulty": difficulty, "practice.setNo": { $gte: 1 } })
+      .select("_id slug practice.setNo")
+      .lean();
+    const attempts = await Attempt.find({ user: user._id, test: { $in: tests.map((t) => t._id) } })
+      .sort({ startedAt: -1 })
+      .select("test status result.score result.maxScore result.correct result.wrong")
+      .lean();
+    const latest = new Map(); // newest attempt per test (list is sorted newest first)
+    attempts.forEach((a) => latest.has(String(a.test)) || latest.set(String(a.test), a));
+    byNo = new Map(tests.map((t) => [t.practice.setNo, latest.get(String(t._id))]));
+  }
+
+  return {
+    topic: { _id: topic._id, name: topic.name },
+    difficulty,
+    setSize: SET_SIZE[difficulty],
+    sets: parts.map((ids, i) => {
+      const a = byNo.get(i + 1);
+      return {
+        no: i + 1,
+        questions: ids.length,
+        durationMinutes: minutesFor(ids.length, difficulty),
+        attempt: a
+          ? {
+              _id: a._id,
+              status: a.status,
+              score: a.result?.score ?? null,
+              maxScore: a.result?.maxScore ?? null,
+              correct: a.result?.correct ?? null,
+              wrong: a.result?.wrong ?? null,
+            }
+          : null,
+      };
+    }),
+  };
+}
+
+// Open set N (creates or refreshes its Test) and return the slug to start it like any test
+async function start(user, { exam: examSlug, topic: topicId, difficulty, set: setNo }) {
+  const { exam, topic } = await loadTopicLevel(examSlug, topicId);
+  const parts = await chunks(exam, topic, difficulty);
+  const ids = parts[setNo - 1];
+  if (!ids || !ids.length) throw new ApiError(404, "This test is not ready yet. Try another one.");
+
+  const subject = await Subject.findById(topic.subject).select("name").lean();
   const level = difficulty[0].toUpperCase() + difficulty.slice(1);
-  const test = await Test.create({
-    title: `${topic.name.en} · ${level}`,
-    slug: `practice-${crypto.randomBytes(6).toString("hex")}`,
-    exam: exam._id,
-    type: "practice",
-    practice: { user: user._id, subject: topic.subject, topic: topic._id, difficulty },
-    durationMinutes: Math.max(5, Math.ceil((ids.length * SECONDS_PER_QUESTION[difficulty]) / 60)),
-    marking: exam.marking || { correct: 1, negative: 0.25 },
-    sections: [{ title: subject?.name?.en || "Practice", subject: topic.subject, questions: ids }],
-    isPublished: true,
-    publishedAt: new Date(),
-    createdBy: user._id,
-  });
+  const key = { type: "practice", exam: exam._id, "practice.topic": topic._id, "practice.difficulty": difficulty, "practice.setNo": setNo };
+
+  let test = await Test.findOne(key);
+  if (!test) {
+    test = await Test.create({
+      title: `${topic.name.en} · ${level} · Test ${setNo}`,
+      slug: `practice-${exam.slug}-${topic.slug || topic._id}-${difficulty}-${setNo}`,
+      exam: exam._id,
+      type: "practice",
+      practice: { subject: topic.subject, topic: topic._id, difficulty, setNo },
+      durationMinutes: minutesFor(ids.length, difficulty),
+      marking: exam.marking || { correct: 1, negative: 0.25 },
+      sections: [{ title: subject?.name?.en || "Practice", subject: topic.subject, questions: ids }],
+      isPublished: true,
+      publishedAt: new Date(),
+      createdBy: user._id,
+    });
+  } else {
+    // The last set grows when new questions are uploaded: keep it up to date (same section id)
+    const current = test.sections[0].questions.map(String);
+    if (current.length !== ids.length || current.some((q, i) => q !== String(ids[i]))) {
+      test.sections[0].questions = ids;
+      test.durationMinutes = minutesFor(ids.length, difficulty);
+      await test.save();
+    }
+  }
 
   return { slug: test.slug, totalQuestions: ids.length, durationMinutes: test.durationMinutes };
 }
@@ -119,4 +184,4 @@ async function history(userId, examSlug, limit = 10) {
   });
 }
 
-module.exports = { catalog, start, history };
+module.exports = { catalog, sets, start, history, SET_SIZE };

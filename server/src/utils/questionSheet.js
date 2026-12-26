@@ -167,4 +167,10 @@ function rowsToQuestions(rows, lookups) {
   return { docs, errors };
 }
 
-module.exports = { COLUMNS, buildTemplate, readRows, rowsToQuestions };
+// Same exam + source + year + question text = the same question (used to skip re-uploads)
+const norm = (t = "") => String(t).toLowerCase().replace(/\s+/g, " ").trim();
+function dupKey(q) {
+  return [String(q.exam), q.source || "", q.year || "", norm(q.text?.en || q.text?.od)].join("|");
+}
+
+module.exports = { COLUMNS, buildTemplate, readRows, rowsToQuestions, dupKey };

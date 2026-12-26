@@ -121,3 +121,14 @@ describe("question validator", () => {
   test("partial update ok", () => expect(v.updateQuestion.safeParse({ correctOption: "B" }).success).toBe(true));
   test("publish needs ids or batch", () => expect(v.publishSchema.safeParse({}).success).toBe(false));
 });
+
+describe("dupKey", () => {
+  const { dupKey } = require("../src/utils/questionSheet");
+  test("same text with different spacing/case is a duplicate; different year is not", () => {
+    const a = { exam: "e1", source: "pyq", year: 2023, text: { en: "Who presides  over a Joint Session?" } };
+    const b = { exam: "e1", source: "pyq", year: 2023, text: { en: "who presides over a joint session?" } };
+    const c = { ...b, year: 2025 };
+    expect(dupKey(a)).toBe(dupKey(b));
+    expect(dupKey(a)).not.toBe(dupKey(c));
+  });
+});

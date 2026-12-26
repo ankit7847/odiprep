@@ -28,7 +28,6 @@ const subjects = {
   "indian-polity": {
     en: "Indian Polity",
     od: "ଭାରତୀୟ ରାଜନୀତି",
-    practiceSetSize: { easy: 10, medium: 10, hard: 10 }, // short tests: Test 1 … Test 10 per level
     topics: [
       "Borrowed Features of the Constitution",
       "President",
@@ -86,7 +85,9 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g
   for (const [s, info] of Object.entries(subjects)) {
     const subj = await Subject.findOneAndUpdate(
       { slug: s },
-      { $set: { slug: s, name: { en: info.en, od: info.od }, ...(info.practiceSetSize && { practiceSetSize: info.practiceSetSize }) } },
+      info.practiceSetSize
+        ? { $set: { slug: s, name: { en: info.en, od: info.od }, practiceSetSize: info.practiceSetSize } }
+        : { $set: { slug: s, name: { en: info.en, od: info.od } }, $unset: { practiceSetSize: "" } }, // default sizes: Easy 50, Medium 40, Hard 20
       { upsert: true, new: true }
     );
     for (const [i, raw] of info.topics.entries()) {

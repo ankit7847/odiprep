@@ -28,9 +28,11 @@ const testSchema = new mongoose.Schema(
     sections: [sectionSchema],
 
     // Strict mode: camera check + full screen, auto-submit after maxWarnings
-    // Topic-wise practice set made for one student (type "practice")
+    // Topic-wise practice (type "practice"): numbered set of a topic + level, shared by all students.
+    // Older sets were made per student (user set, no setNo).
     practice: {
       user: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+      setNo: Number,
       subject: { type: mongoose.Schema.Types.ObjectId, ref: "Subject" },
       topic: { type: mongoose.Schema.Types.ObjectId, ref: "Topic" },
       difficulty: { type: String, enum: ["easy", "medium", "hard"] },
@@ -52,6 +54,7 @@ const testSchema = new mongoose.Schema(
 
 testSchema.index({ exam: 1, type: 1, sequence: 1 });
 testSchema.index({ "practice.user": 1, "practice.topic": 1 });
+testSchema.index({ "practice.topic": 1, "practice.difficulty": 1, "practice.setNo": 1 });
 
 testSchema.pre("save", function (next) {
   this.totalQuestions = this.sections.reduce((n, s) => n + s.questions.length, 0);

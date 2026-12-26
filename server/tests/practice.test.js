@@ -1,6 +1,6 @@
 // Topic-wise practice service with mocked models (no DB needed)
 jest.mock("../src/models", () => ({ Exam: {}, Subject: {}, Topic: {}, Question: {}, Test: {}, Attempt: {} }));
-const { Exam, Subject, Topic, Question, Test } = require("../src/models");
+const { Exam, Subject, Topic, Question, Test, Attempt } = require("../src/models");
 const svc = require("../src/services/practice.service");
 const validator = require("../src/validators/practice.validator");
 
@@ -39,55 +39,79 @@ describe("practice catalog", () => {
   });
 });
 
-describe("practice start", () => {
-  function setup({ pool = 30, seen = [] } = {}) {
+describe("practice sets", () => {
+  const ids = (n) => Array.from({ length: n }, (_, i) => ({ _id: `q${i}` }));
+  function setup({ pool = 120, tests = [], attempts = [], existing = null } = {}) {
     Exam.findOne = () => chain(exam);
-    Topic.findById = () => chain({ _id: "t1", name: { en: "Rivers of India" }, subject: "s1" });
+    Topic.findById = () => chain({ _id: "t1", name: { en: "Rivers of India" }, slug: "rivers-of-india", subject: "s1" });
     Subject.findById = () => chain({ name: { en: "Geography" } });
-    Test.find = () => chain(seen.length ? [{ sections: [{ questions: seen }] }] : []);
-    Question.aggregate = jest.fn(async (pipe) => {
-      const m = pipe[0].$match;
-      const size = pipe[1].$sample.size;
-      const nin = (m._id?.$nin || []).map(String);
-      return Array.from({ length: pool }, (_, i) => `q${i}`)
-        .filter((id) => !nin.includes(id))
-        .slice(0, size)
-        .map((_id) => ({ _id }));
-    });
+    Question.find = jest.fn(() => chain(ids(pool)));
+    Test.find = () => chain(tests);
+    Attempt.find = () => chain(attempts);
+    Test.findOne = jest.fn(async () => existing);
     Test.create = jest.fn(async (doc) => ({ ...doc }));
   }
 
-  test("makes a 10-question practice set for the student with level timing", async () => {
-    setup();
-    const r = await svc.start({ _id: "u1" }, { exam: "bed-entrance", topic: "t1", difficulty: "hard" });
+  test("splits a level into numbered tests: easy 50, medium 40, hard 20", async () => {
+    setup({ pool: 120 });
+    const easy = await svc.sets(null, { exam: "bed-entrance", topic: "t1", difficulty: "easy" });
+    expect(easy.sets.map((s) => s.questions)).toEqual([50, 50, 20]);
+    const med = await svc.sets(null, { exam: "bed-entrance", topic: "t1", difficulty: "medium" });
+    expect(med.sets.map((s) => s.questions)).toEqual([40, 40, 40]);
+    const hard = await svc.sets(null, { exam: "bed-entrance", topic: "t1", difficulty: "hard" });
+    expect(hard.sets).toHaveLength(6);
+    expect(hard.sets[0]).toMatchObject({ no: 1, questions: 20, durationMinutes: 30, attempt: null });
+  });
+
+  test("never more than 10 tests per level", async () => {
+    setup({ pool: 900 });
+    const r = await svc.sets(null, { exam: "bed-entrance", topic: "t1", difficulty: "hard" });
+    expect(r.sets).toHaveLength(10);
+  });
+
+  test("shows the student's latest result on each test", async () => {
+    setup({
+      pool: 60,
+      tests: [{ _id: "T1", practice: { setNo: 1 } }],
+      attempts: [{ _id: "A2", test: "T1", status: "submitted", result: { score: 41, maxScore: 50, correct: 42, wrong: 4 } }],
+    });
+    const r = await svc.sets({ _id: "u1" }, { exam: "bed-entrance", topic: "t1", difficulty: "easy" });
+    expect(r.sets[0].attempt).toMatchObject({ _id: "A2", status: "submitted", score: 41, maxScore: 50 });
+    expect(r.sets[1].attempt).toBeNull();
+  });
+
+  test("start makes the shared Test for that set once", async () => {
+    setup({ pool: 120 });
+    const r = await svc.start({ _id: "u1" }, { exam: "bed-entrance", topic: "t1", difficulty: "easy", set: 2 });
     const doc = Test.create.mock.calls[0][0];
-    expect(r.totalQuestions).toBe(10);
-    expect(doc.type).toBe("practice");
-    expect(doc.title).toBe("Rivers of India · Hard");
-    expect(doc.practice).toMatchObject({ user: "u1", topic: "t1", difficulty: "hard" });
-    expect(doc.durationMinutes).toBe(15); // 10 × 90 s
-    expect(doc.slug).toMatch(/^practice-[a-f0-9]{12}$/);
+    expect(r).toMatchObject({ slug: "practice-bed-entrance-rivers-of-india-easy-2", totalQuestions: 50 });
+    expect(doc.title).toBe("Rivers of India · Easy · Test 2");
+    expect(doc.practice).toMatchObject({ topic: "t1", difficulty: "easy", setNo: 2 });
+    expect(doc.practice.user).toBeUndefined();
+    expect(doc.sections[0].questions[0]).toBe("q50");
   });
 
-  test("unseen questions first, then repeats when the pool runs out", async () => {
-    setup({ pool: 12, seen: ["q0", "q1", "q2", "q3", "q4", "q5", "q6", "q7"] });
-    await svc.start({ _id: "u1" }, { exam: "bed-entrance", topic: "t1", difficulty: "easy" });
-    const qs = Test.create.mock.calls[0][0].sections[0].questions;
-    expect(qs.slice(0, 4)).toEqual(["q8", "q9", "q10", "q11"]);
-    expect(qs).toHaveLength(10);
-    expect(new Set(qs).size).toBe(10);
+  test("start refreshes the last set when new questions were added", async () => {
+    const save = jest.fn();
+    const existing = { slug: "s", durationMinutes: 5, sections: [{ questions: ["q50", "q51"] }], save };
+    setup({ pool: 70, existing });
+    const r = await svc.start({ _id: "u1" }, { exam: "bed-entrance", topic: "t1", difficulty: "easy", set: 2 });
+    expect(save).toHaveBeenCalled();
+    expect(r.totalQuestions).toBe(20);
+    expect(Test.create).not.toHaveBeenCalled();
   });
 
-  test("no questions at that level -> 404", async () => {
-    setup({ pool: 0 });
-    await expect(svc.start({ _id: "u1" }, { exam: "bed-entrance", topic: "t1", difficulty: "medium" })).rejects.toMatchObject({ status: 404 });
+  test("a set that does not exist -> 404", async () => {
+    setup({ pool: 30 });
+    await expect(svc.start({ _id: "u1" }, { exam: "bed-entrance", topic: "t1", difficulty: "easy", set: 2 })).rejects.toMatchObject({ status: 404 });
   });
 
-  test("validator accepts 1–100 questions and the three levels", () => {
-    const ok = { exam: "bed-entrance", topic: "507f1f77bcf86cd799439011", difficulty: "easy", count: 20 };
+  test("validator needs a set number 1–10", () => {
+    const ok = { exam: "bed-entrance", topic: "507f1f77bcf86cd799439011", difficulty: "easy", set: 1 };
     expect(validator.startPractice.safeParse(ok).success).toBe(true);
-    expect(validator.startPractice.safeParse({ ...ok, count: 50 }).success).toBe(true);
-    expect(validator.startPractice.safeParse({ ...ok, count: 150 }).success).toBe(false);
+    expect(validator.startPractice.safeParse({ ...ok, set: 11 }).success).toBe(false);
+    expect(validator.startPractice.safeParse({ ...ok, set: undefined }).success).toBe(false);
     expect(validator.startPractice.safeParse({ ...ok, difficulty: "expert" }).success).toBe(false);
+    expect(validator.listSets.safeParse({ topic: ok.topic, difficulty: "hard" }).success).toBe(true);
   });
 });

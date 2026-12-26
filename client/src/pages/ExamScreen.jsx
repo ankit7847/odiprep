@@ -17,7 +17,7 @@ import { enterFullscreen, exitFullscreen, fullscreenSupported, isFullscreen, onF
 import { useFaceWatch } from "../lib/useFaceWatch";
 
 const smallBtn =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-3.5 text-xs font-bold text-brand transition-colors hover:border-brand disabled:opacity-50";
+  "inline-flex min-h-10 md:min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white px-3.5 text-xs font-bold text-brand transition-colors hover:border-brand disabled:opacity-50";
 
 export default function ExamScreen() {
   const { id } = useParams();
@@ -143,7 +143,7 @@ export default function ExamScreen() {
     update(next, { visited: true });
     setCurrent(next);
     openedAtRef.current = Date.now();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0 }); // stays put when the question fits the screen
   };
 
   const select = (key) => {
@@ -257,8 +257,30 @@ export default function ExamScreen() {
   return (
     <div className="min-h-screen bg-canvas">
       {/* Control bar */}
-      <header className="bg-ink px-5 py-5 md:px-10 md:py-6">
-        <div className="flex flex-col gap-4">
+      <header className="sticky top-0 z-30 bg-ink px-4 py-2.5 md:static md:px-10 md:py-6">
+        {/* Phone: one compact row with question number, timer and submit */}
+        <div className="flex items-center justify-between gap-2 md:hidden">
+          <p className="text-sm font-extrabold whitespace-nowrap text-white">
+            Q {current + 1}
+            <span className="text-xs font-bold text-navy-muted">/{questions.length}</span>
+          </p>
+          <span
+            role="timer"
+            aria-label="Time left"
+            className={`flex items-center gap-1.5 text-lg font-extrabold tabular-nums ${lowTime ? "text-[#ffb4a8]" : "text-white"}`}
+          >
+            <Timer className="size-4" aria-hidden="true" />
+            {formatClock(timeLeftSec)}
+          </span>
+          <div className="flex items-center gap-2">
+            <LanguageToggle variant="dark" />
+            <Button size="sm" variant="inverse" onClick={() => setConfirmOpen(true)} disabled={submitting}>
+              Submit
+            </Button>
+          </div>
+        </div>
+
+        <div className="hidden flex-col gap-4 md:flex">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-1">
               <h1 className="text-lg font-extrabold text-white md:text-[22px]">{exam.test.title}</h1>
@@ -296,8 +318,8 @@ export default function ExamScreen() {
       </header>
 
       {/* Sections */}
-      <nav aria-label="Sections" className="overflow-x-auto border-b border-line bg-white">
-        <div className="flex gap-3 px-5 py-3 md:px-10">
+      <nav aria-label="Sections" className={`overflow-x-auto border-b border-line bg-white ${sectionInfo.length < 2 ? "hidden md:block" : ""}`}>
+        <div className="flex gap-2 px-4 py-2 md:gap-3 md:px-10 md:py-3">
           {sectionInfo.map((s) => {
             const active = s === currentSection;
             return (
@@ -306,7 +328,7 @@ export default function ExamScreen() {
                 type="button"
                 onClick={() => goTo(s.first)}
                 aria-current={active ? "true" : undefined}
-                className={`flex min-h-[52px] min-w-[140px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[10px] px-5 py-2 md:min-w-[180px] ${
+                className={`flex min-h-[44px] min-w-[120px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[10px] px-5 py-2 md:min-w-[180px] ${
                   active ? "bg-brand-soft" : "bg-white hover:bg-canvas"
                 }`}
               >
@@ -321,7 +343,7 @@ export default function ExamScreen() {
       </nav>
 
       {(saveError || warnings > 0) && (
-        <div className="flex flex-col gap-2 px-5 pt-4 md:px-8">
+        <div className="flex flex-col gap-2 px-4 pt-3 md:px-8 md:pt-4">
           {saveError && (
             <p role="alert" className="flex items-center gap-2 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
               <WifiOff className="size-4 shrink-0" aria-hidden="true" />
@@ -340,7 +362,7 @@ export default function ExamScreen() {
       )}
 
       {/* Workspace */}
-      <main className="flex flex-col gap-6 p-5 md:p-8 lg:flex-row lg:items-start">
+      <main className="flex flex-col gap-6 p-3 pb-20 md:p-8 lg:flex-row lg:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-5">
           <QuestionCard
             question={q}
@@ -352,33 +374,35 @@ export default function ExamScreen() {
             disabled={submitting}
           />
 
-          <div className="flex flex-col gap-3">
-            <div className="flex gap-3">
-              <button type="button" onClick={toggleReview} className={smallBtn} aria-pressed={q.markedForReview}>
-                {q.markedForReview ? "Unmark review" : "Mark for review"}
+          {/* Phone: fixed at the bottom so Previous / Next never move */}
+          <div className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 border-t border-line bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] md:static md:gap-3 md:border-0 max-md:flex-row max-md:items-center md:bg-transparent md:p-0 md:shadow-none">
+            <div className="flex gap-2 max-md:contents md:gap-3">
+              <button type="button" onClick={toggleReview} className={`${smallBtn} max-md:order-2 max-md:px-2.5`} aria-pressed={q.markedForReview}>
+                <span className="md:hidden">{q.markedForReview ? "Unmark" : "Review"}</span>
+                <span className="hidden md:inline">{q.markedForReview ? "Unmark review" : "Mark for review"}</span>
                 <Flag className="size-4" aria-hidden="true" />
               </button>
-              <button type="button" onClick={clear} disabled={!q.selectedOption} className={smallBtn}>
+              <button type="button" onClick={clear} disabled={!q.selectedOption} className={`${smallBtn} max-md:order-3 max-md:px-2.5`}>
                 Clear
               </button>
             </div>
-            <div className="flex justify-between gap-3">
-              <button type="button" onClick={() => goTo(current - 1)} disabled={current === 0} className={smallBtn}>
+            <div className="flex justify-between gap-3 max-md:contents">
+              <button type="button" onClick={() => goTo(current - 1)} disabled={current === 0} className={`${smallBtn} max-md:order-1 max-md:px-2.5`}>
                 <ArrowLeft className="size-4" aria-hidden="true" />
-                Previous
+                <span className="max-md:sr-only">Previous</span>
               </button>
               {isLast ? (
-                <Button size="sm" onClick={() => setConfirmOpen(true)}>
+                <Button size="sm" className="max-md:order-4 max-md:ml-auto" onClick={() => setConfirmOpen(true)}>
                   Finish &amp; submit <ArrowRight className="size-4" aria-hidden="true" />
                 </Button>
               ) : (
-                <Button size="sm" onClick={() => goTo(current + 1)}>
+                <Button size="sm" className="max-md:order-4 max-md:ml-auto" onClick={() => goTo(current + 1)}>
                   Save &amp; Next <ArrowRight className="size-4" aria-hidden="true" />
                 </Button>
               )}
             </div>
           </div>
-          <p className="text-[11px] text-muted">
+          <p className="hidden text-[11px] text-muted md:block">
             Responses autosave as you answer. You can revisit any question before submitting.
           </p>
         </div>

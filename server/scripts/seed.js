@@ -25,6 +25,28 @@ const subjects = {
   "general-studies": { en: "General Studies", od: "ସାଧାରଣ ଅଧ୍ୟୟନ", topics: ["Indian History", "Indian Polity", "Science"] },
   odia: { en: "Odia", od: "ଓଡ଼ିଆ", topics: ["Grammar", "Vocabulary", "Translation"] },
   // Topic-wise practice. Topics are listed in study order; "extra: true" = beyond the B.Ed syllabus (shown last)
+  "indian-polity": {
+    en: "Indian Polity",
+    od: "ଭାରତୀୟ ରାଜନୀତି",
+    topics: [
+      "Borrowed Features of the Constitution",
+      "President",
+      "Vice President",
+      "Parliament",
+      "Lok Sabha",
+      "Rajya Sabha",
+      "Supreme Court",
+      "High Court",
+      "Governor",
+      "Prime Minister",
+      "Chief Minister",
+      "Indian Constitution",
+      "Fundamental Rights",
+      "Fundamental Duties",
+      "Directive Principles of State Policy",
+      "Preamble",
+    ],
+  },
   geography: {
     en: "Geography",
     od: "ଭୂଗୋଳ",
@@ -63,7 +85,9 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g
   for (const [s, info] of Object.entries(subjects)) {
     const subj = await Subject.findOneAndUpdate(
       { slug: s },
-      { $set: { slug: s, name: { en: info.en, od: info.od } } },
+      info.practiceSetSize
+        ? { $set: { slug: s, name: { en: info.en, od: info.od }, practiceSetSize: info.practiceSetSize } }
+        : { $set: { slug: s, name: { en: info.en, od: info.od } }, $unset: { practiceSetSize: "" } }, // default sizes: Easy 50, Medium 40, Hard 20
       { upsert: true, new: true }
     );
     for (const [i, raw] of info.topics.entries()) {

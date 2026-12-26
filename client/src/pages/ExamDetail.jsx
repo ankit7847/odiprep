@@ -124,9 +124,9 @@ export default function ExamDetail() {
             </span>
             <span className="text-sm text-white/80">Practise one topic at a time. Tests turn green or red as you finish them.</span>
             <span className="flex flex-wrap gap-1.5 pt-1 text-[11px] font-bold">
-              <span className="rounded-full bg-success-soft px-2.5 py-1 text-success">Easy · 50 Qs</span>
-              <span className="rounded-full bg-warn-soft px-2.5 py-1 text-warn">Medium · 40 Qs</span>
-              <span className="rounded-full bg-danger-soft px-2.5 py-1 text-danger">Hard · 20 Qs</span>
+              <span className="rounded-full bg-success-soft px-2.5 py-1 text-success">Easy</span>
+              <span className="rounded-full bg-warn-soft px-2.5 py-1 text-warn">Medium</span>
+              <span className="rounded-full bg-danger-soft px-2.5 py-1 text-danger">Hard</span>
             </span>
           </span>
         </span>

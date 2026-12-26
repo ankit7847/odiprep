@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, FileText, PlayCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, FileText, PlayCircle, Target } from "lucide-react";
 import { useApi } from "../lib/useApi";
 import { ErrorState, Loading } from "../components/ui/PageState";
 import Button from "../components/ui/Button";
@@ -107,13 +107,32 @@ export default function ExamDetail() {
       </div>
       <Link
         to={`/exams/${slug}/practice`}
-        className="flex items-center justify-between gap-4 rounded-2xl border border-brand/30 bg-brand-soft p-5 transition-colors hover:border-brand"
+        className="group relative flex flex-col gap-4 overflow-hidden rounded-2xl bg-linear-to-br from-brand to-ink p-5 text-white shadow-card transition-transform hover:-translate-y-0.5 md:flex-row md:items-center md:justify-between md:p-6"
       >
-        <span className="flex flex-col gap-1">
-          <span className="text-base font-extrabold text-ink">Topic-wise practice</span>
-          <span className="text-xs text-muted">Pick a subject and topic, then Easy, Medium or Hard.</span>
+        {/* soft circles for a bit of depth */}
+        <span aria-hidden="true" className="pointer-events-none absolute -top-10 -right-10 size-40 rounded-full bg-white/10" />
+        <span aria-hidden="true" className="pointer-events-none absolute -bottom-12 right-24 size-28 rounded-full bg-white/5" />
+
+        <span className="relative flex items-start gap-4">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white/15">
+            <Target className="size-6" aria-hidden="true" />
+          </span>
+          <span className="flex flex-col gap-2">
+            <span className="flex items-center gap-2">
+              <span className="text-lg font-extrabold md:text-xl">Topic-wise practice</span>
+              <span className="rounded-full bg-[#ffd54f] px-2 py-0.5 text-[10px] font-extrabold text-ink uppercase">New</span>
+            </span>
+            <span className="text-sm text-white/80">Practise one topic at a time. Tests turn green or red as you finish them.</span>
+            <span className="flex flex-wrap gap-1.5 pt-1 text-[11px] font-bold">
+              <span className="rounded-full bg-success-soft px-2.5 py-1 text-success">Easy · 50 Qs</span>
+              <span className="rounded-full bg-warn-soft px-2.5 py-1 text-warn">Medium · 40 Qs</span>
+              <span className="rounded-full bg-danger-soft px-2.5 py-1 text-danger">Hard · 20 Qs</span>
+            </span>
+          </span>
         </span>
-        <ArrowRight className="size-5 shrink-0 text-brand" aria-hidden="true" />
+        <span className="relative flex min-h-11 items-center justify-center gap-2 self-stretch rounded-xl bg-white px-5 text-sm font-extrabold text-brand md:self-center">
+          Start practising <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </span>
       </Link>
       <Group title="Mock tests" tests={mocks} empty="Mock tests for this exam are coming soon." />
       <Group title="Previous-year papers" tests={pyqs} empty="Previous-year papers are being added." />

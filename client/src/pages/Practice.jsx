@@ -36,10 +36,10 @@ function TopicRow({ index, topic, busy, onStart, lang }) {
               disabled={!n || Boolean(busy)}
               onClick={() => onStart(topic, l.key)}
               aria-label={`${name(topic.name, lang)}, ${l.label}, ${n} questions`}
-              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:border-line disabled:text-muted/60 disabled:hover:bg-transparent md:min-w-[104px] ${l.cls}`}
+              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:border-line disabled:text-muted/60 disabled:hover:bg-transparent md:min-w-[120px] ${l.cls}`}
             >
               {isBusy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-              {l.label} <span className="text-xs font-semibold opacity-70">{n}</span>
+              {l.label} <span className="text-xs font-semibold opacity-70">· {n} Qs</span>
             </button>
           );
         })}
@@ -72,7 +72,8 @@ export default function Practice() {
     setBusy(`${topic._id}:${difficulty}`);
     setStartError("");
     try {
-      const res = await api.post("/practice/start", { exam: slug, topic: topic._id, difficulty, count });
+      const size = count === "all" ? Math.min(topic.counts[difficulty], 100) : count;
+      const res = await api.post("/practice/start", { exam: slug, topic: topic._id, difficulty, count: size });
       navigate(`/test/${res.data.data.slug}`);
     } catch (err) {
       setStartError(errorMessage(err));
@@ -95,7 +96,10 @@ export default function Practice() {
           <ArrowLeft className="size-4" aria-hidden="true" /> {data.exam.name}
         </Link>
         <h1 className="text-[28px] font-extrabold text-ink md:text-[32px]">Topic-wise practice</h1>
-        <p className="text-sm text-muted">Pick a subject, then a topic and a level. Each set has new questions until you have seen them all.</p>
+        <p className="text-sm text-muted">
+          Pick a subject, then a topic and a level. The number on each button is how many questions that level has. Choose 10, 20 or All
+          questions per set. New questions come first until you have seen them all.
+        </p>
       </div>
 
       {!data.subjects.length ? (
@@ -124,14 +128,14 @@ export default function Practice() {
             <div className="flex items-center gap-2 text-sm">
               <span className="text-muted">Questions per set</span>
               <div className="flex rounded-xl border border-line bg-white p-1">
-                {[10, 20].map((n) => (
+                {[10, 20, "all"].map((n) => (
                   <button
                     key={n}
                     onClick={() => setCount(n)}
                     aria-pressed={count === n}
                     className={`min-h-9 rounded-lg px-4 font-bold ${count === n ? "bg-brand-soft text-brand" : "text-muted"}`}
                   >
-                    {n}
+                    {n === "all" ? "All" : n}
                   </button>
                 ))}
               </div>

@@ -7,7 +7,7 @@ const startPractice = z
     exam: z.string().min(1).max(60), // exam slug
     topic: objectId,
     difficulty: z.enum(["easy", "medium", "hard"]),
-    count: z.union([z.literal(10), z.literal(20)]).optional(),
+    count: z.number().int().min(1).max(100).optional(), // 10, 20 or the whole level (max 100)
   })
   .strict();
 

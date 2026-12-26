@@ -8,6 +8,7 @@
     "start": "node server.js",
     "test": "jest --runInBand",
     "seed": "node scripts/seed.js",
+    "dedupe": "node scripts/dedupe-questions.js",
     "seed:sample": "node scripts/seed-sample-test.js"
   },
   "dependencies": {

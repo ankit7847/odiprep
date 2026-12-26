@@ -2,7 +2,7 @@ const crypto = require("crypto");
 const asyncHandler = require("../../utils/asyncHandler");
 const ApiError = require("../../utils/ApiError");
 const { Question, Exam, Subject, Topic, Test } = require("../../models");
-const { buildTemplate, readRows, rowsToQuestions } = require("../../utils/questionSheet");
+const { buildTemplate, readRows, rowsToQuestions, dupKey } = require("../../utils/questionSheet");
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -121,7 +121,25 @@ exports.upload = asyncHandler(async (req, res) => {
   if (!rows.length) throw new ApiError(400, "The sheet is empty");
   if (rows.length > 2000) throw new ApiError(400, "Max 2000 rows per upload, split the file");
 
-  const { docs, errors } = rowsToQuestions(rows, await loadLookups());
+  const parsed = rowsToQuestions(rows, await loadLookups());
+  const errors = parsed.errors;
+
+  // Skip questions already in the bank (or repeated in this file), so a file uploaded twice adds nothing
+  const existing = await Question.find({ exam: { $in: [...new Set(parsed.docs.map((d) => String(d.doc.exam)))] }, status: { $ne: "archived" } })
+    .select("exam source year text")
+    .lean();
+  const seen = new Set(existing.map(dupKey));
+  const docs = [];
+  for (const d of parsed.docs) {
+    const key = dupKey(d.doc);
+    if (seen.has(key)) {
+      errors.push({ row: d.row, message: "Already in the question bank (duplicate), skipped" });
+      continue;
+    }
+    seen.add(key);
+    docs.push(d);
+  }
+  errors.sort((a, b) => a.row - b.row);
   const dryRun = req.query.dryRun === "true";
 
   if (dryRun || !docs.length) {

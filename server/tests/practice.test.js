@@ -83,10 +83,11 @@ describe("practice start", () => {
     await expect(svc.start({ _id: "u1" }, { exam: "bed-entrance", topic: "t1", difficulty: "medium" })).rejects.toMatchObject({ status: 404 });
   });
 
-  test("validator accepts 10/20 only and the three levels", () => {
+  test("validator accepts 1–100 questions and the three levels", () => {
     const ok = { exam: "bed-entrance", topic: "507f1f77bcf86cd799439011", difficulty: "easy", count: 20 };
     expect(validator.startPractice.safeParse(ok).success).toBe(true);
-    expect(validator.startPractice.safeParse({ ...ok, count: 50 }).success).toBe(false);
+    expect(validator.startPractice.safeParse({ ...ok, count: 50 }).success).toBe(true);
+    expect(validator.startPractice.safeParse({ ...ok, count: 150 }).success).toBe(false);
     expect(validator.startPractice.safeParse({ ...ok, difficulty: "expert" }).success).toBe(false);
   });
 });

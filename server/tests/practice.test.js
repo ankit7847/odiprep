@@ -41,10 +41,10 @@ describe("practice catalog", () => {
 
 describe("practice sets", () => {
   const ids = (n) => Array.from({ length: n }, (_, i) => ({ _id: `q${i}` }));
-  function setup({ pool = 120, tests = [], attempts = [], existing = null } = {}) {
+  function setup({ pool = 120, tests = [], attempts = [], existing = null, subject = { name: { en: "Geography" } } } = {}) {
     Exam.findOne = () => chain(exam);
     Topic.findById = () => chain({ _id: "t1", name: { en: "Rivers of India" }, slug: "rivers-of-india", subject: "s1" });
-    Subject.findById = () => chain({ name: { en: "Geography" } });
+    Subject.findById = () => chain(subject);
     Question.find = jest.fn(() => chain(ids(pool)));
     Test.find = () => chain(tests);
     Attempt.find = () => chain(attempts);
@@ -61,6 +61,13 @@ describe("practice sets", () => {
     const hard = await svc.sets(null, { exam: "bed-entrance", topic: "t1", difficulty: "hard" });
     expect(hard.sets).toHaveLength(6);
     expect(hard.sets[0]).toMatchObject({ no: 1, questions: 20, durationMinutes: 30, attempt: null });
+  });
+
+  test("a subject can use its own test size (Polity: 10 per test)", async () => {
+    setup({ pool: 37, subject: { name: { en: "Indian Polity" }, practiceSetSize: { easy: 10, medium: 10, hard: 10 } } });
+    const r = await svc.sets(null, { exam: "bed-entrance", topic: "t1", difficulty: "easy" });
+    expect(r.setSize).toBe(10);
+    expect(r.sets.map((s) => s.questions)).toEqual([10, 10, 10, 7]);
   });
 
   test("never more than 10 tests per level", async () => {

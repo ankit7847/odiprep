@@ -59,15 +59,20 @@ async function loadTopicLevel(examSlug, topicId) {
   if (!exam) throw new ApiError(404, "Exam not found");
   const topic = await Topic.findById(topicId).select("name slug subject").lean();
   if (!topic) throw new ApiError(404, "Topic not found");
-  return { exam, topic };
+  const subject = await Subject.findById(topic.subject).select("name practiceSetSize").lean();
+  return { exam, topic, subject };
 }
 
-async function chunks(exam, topic, difficulty) {
+// Questions per test: the subject's own size if set (Polity uses 10), else the default
+function sizeFor(subject, difficulty) {
+  return subject?.practiceSetSize?.[difficulty] || SET_SIZE[difficulty];
+}
+
+async function chunks(exam, topic, difficulty, size) {
   const rows = await Question.find({ exam: exam._id, topic: topic._id, difficulty, status: "published" })
     .sort({ createdAt: 1, _id: 1 })
     .select("_id")
     .lean();
-  const size = SET_SIZE[difficulty];
   const out = [];
   for (let i = 0; i < rows.length && out.length < MAX_SETS; i += size) out.push(rows.slice(i, i + size).map((r) => r._id));
   return out;
@@ -77,8 +82,8 @@ const minutesFor = (n, difficulty) => Math.max(5, Math.ceil((n * SECONDS_PER_QUE
 
 // List the sets of one topic + level, with this student's last result on each
 async function sets(user, { exam: examSlug, topic: topicId, difficulty }) {
-  const { exam, topic } = await loadTopicLevel(examSlug, topicId);
-  const parts = await chunks(exam, topic, difficulty);
+  const { exam, topic, subject } = await loadTopicLevel(examSlug, topicId);
+  const parts = await chunks(exam, topic, difficulty, sizeFor(subject, difficulty));
 
   let byNo = new Map();
   if (user && parts.length) {
@@ -97,7 +102,7 @@ async function sets(user, { exam: examSlug, topic: topicId, difficulty }) {
   return {
     topic: { _id: topic._id, name: topic.name },
     difficulty,
-    setSize: SET_SIZE[difficulty],
+    setSize: sizeFor(subject, difficulty),
     sets: parts.map((ids, i) => {
       const a = byNo.get(i + 1);
       return {
@@ -121,12 +126,11 @@ async function sets(user, { exam: examSlug, topic: topicId, difficulty }) {
 
 // Open set N (creates or refreshes its Test) and return the slug to start it like any test
 async function start(user, { exam: examSlug, topic: topicId, difficulty, set: setNo }) {
-  const { exam, topic } = await loadTopicLevel(examSlug, topicId);
-  const parts = await chunks(exam, topic, difficulty);
+  const { exam, topic, subject } = await loadTopicLevel(examSlug, topicId);
+  const parts = await chunks(exam, topic, difficulty, sizeFor(subject, difficulty));
   const ids = parts[setNo - 1];
   if (!ids || !ids.length) throw new ApiError(404, "This test is not ready yet. Try another one.");
 
-  const subject = await Subject.findById(topic.subject).select("name").lean();
   const level = difficulty[0].toUpperCase() + difficulty.slice(1);
   const key = { type: "practice", exam: exam._id, "practice.topic": topic._id, "practice.difficulty": difficulty, "practice.setNo": setNo };
 

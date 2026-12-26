@@ -192,8 +192,7 @@ export default function Practice() {
         </Link>
         <h1 className="text-[28px] font-extrabold text-ink md:text-[32px]">Topic-wise practice</h1>
         <p className="text-sm text-muted">
-          Pick a topic and a level to see its tests. Easy tests have 50 questions, Medium 40 and Hard 20. Tests you have taken turn
-          green (50% or more) or red (below 50%).
+          Pick a topic and a level to see its numbered tests. Tests you have taken turn green (50% or more) or red (below 50%).
         </p>
       </div>
 

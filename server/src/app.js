@@ -29,6 +29,7 @@ app.use("/api/tests", require("./routes/test.routes"));
 app.use("/api/admin", require("./routes/admin.routes"));
 app.use("/api/attempts", require("./routes/attempt.routes"));
 app.use("/api/dashboard", require("./routes/dashboard.routes"));
+app.use("/api/practice", require("./routes/practice.routes"));
 
 app.use(notFound);
 app.use(errorHandler);

@@ -26,7 +26,7 @@ async function checkQuestions(sections) {
 
 // GET /api/admin/tests?exam=&type=&published=true|false
 exports.list = asyncHandler(async (req, res) => {
-  const filter = {};
+  const filter = { type: { $ne: "practice" } }; // students' practice sets are not shown to admins
   if (req.query.exam) filter.exam = req.query.exam;
   if (req.query.type) filter.type = req.query.type;
   if (req.query.published) filter.isPublished = req.query.published === "true";

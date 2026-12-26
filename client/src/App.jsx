@@ -20,6 +20,7 @@ import AdminTests from "./pages/admin/Tests";
 import TestEditor from "./pages/admin/TestEditor";
 import ComingSoon from "./pages/ComingSoon";
 import DailyQuiz from "./pages/DailyQuiz";
+import Practice from "./pages/Practice";
 import NotFound from "./pages/NotFound";
 
 export default function App() {
@@ -44,6 +45,8 @@ export default function App() {
         <Route path="exams/:slug" element={<ExamDetail />} />
         <Route path="pyq" element={<Exams title="PYQ Papers" subtitle="Pick your exam to see previous-year papers, in order." />} />
         <Route path="mock-tests" element={<Exams title="Mock Tests" subtitle="Pick your exam to take a full timed mock." />} />
+        <Route path="practice" element={<Exams title="Topic-wise Practice" subtitle="Pick your exam, then a subject, topic and level." linkTo={(slug) => `/exams/${slug}/practice`} linkLabel="Practise" />} />
+        <Route path="exams/:slug/practice" element={<Practice />} />
         <Route path="test/:slug" element={<TestIntro />} />
         <Route
           path="attempt/:id/result"

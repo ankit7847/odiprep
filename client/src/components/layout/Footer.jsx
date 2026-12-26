@@ -7,6 +7,7 @@ const groups = [
     links: [
       { to: "/exams", label: "All exams" },
       { to: "/pyq", label: "PYQ Papers" },
+      { to: "/practice", label: "Topic-wise practice" },
       { to: "/daily-quiz", label: "Daily Quiz" },
     ],
   },

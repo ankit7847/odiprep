@@ -16,7 +16,7 @@ const testSchema = new mongoose.Schema(
     title: { type: String, required: true },          // "OSSSC RI 2022 Paper"
     slug: { type: String, required: true, unique: true },
     exam: { type: mongoose.Schema.Types.ObjectId, ref: "Exam", required: true },
-    type: { type: String, enum: ["pyq", "mock", "daily_quiz"], required: true },
+    type: { type: String, enum: ["pyq", "mock", "daily_quiz", "practice"], required: true },
     year: Number,                                     // for PYQ papers
     sequence: { type: Number, default: 0 },           // order within exam (PYQs in sequence)
 
@@ -28,6 +28,14 @@ const testSchema = new mongoose.Schema(
     sections: [sectionSchema],
 
     // Strict mode: camera check + full screen, auto-submit after maxWarnings
+    // Topic-wise practice set made for one student (type "practice")
+    practice: {
+      user: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+      subject: { type: mongoose.Schema.Types.ObjectId, ref: "Subject" },
+      topic: { type: mongoose.Schema.Types.ObjectId, ref: "Topic" },
+      difficulty: { type: String, enum: ["easy", "medium", "hard"] },
+    },
+
     strictMode: { type: Boolean, default: false },
     maxWarnings: { type: Number, default: 3, min: 1, max: 20 },
 
@@ -43,6 +51,7 @@ const testSchema = new mongoose.Schema(
 );
 
 testSchema.index({ exam: 1, type: 1, sequence: 1 });
+testSchema.index({ "practice.user": 1, "practice.topic": 1 });
 
 testSchema.pre("save", function (next) {
   this.totalQuestions = this.sections.reduce((n, s) => n + s.questions.length, 0);

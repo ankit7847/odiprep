@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Clock, FileText, PlayCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, FileText, PlayCircle } from "lucide-react";
 import { useApi } from "../lib/useApi";
 import { ErrorState, Loading } from "../components/ui/PageState";
 import Button from "../components/ui/Button";
@@ -105,6 +105,16 @@ export default function ExamDetail() {
           Pick a paper. Your progress saves automatically.
         </p>
       </div>
+      <Link
+        to={`/exams/${slug}/practice`}
+        className="flex items-center justify-between gap-4 rounded-2xl border border-brand/30 bg-brand-soft p-5 transition-colors hover:border-brand"
+      >
+        <span className="flex flex-col gap-1">
+          <span className="text-base font-extrabold text-ink">Topic-wise practice</span>
+          <span className="text-xs text-muted">Pick a subject and topic, then Easy, Medium or Hard.</span>
+        </span>
+        <ArrowRight className="size-5 shrink-0 text-brand" aria-hidden="true" />
+      </Link>
       <Group title="Mock tests" tests={mocks} empty="Mock tests for this exam are coming soon." />
       <Group title="Previous-year papers" tests={pyqs} empty="Previous-year papers are being added." />
     </section>

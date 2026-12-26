@@ -10,6 +10,7 @@ const links = [
   { to: "/exams", label: "Exams" },
   { to: "/pyq", label: "PYQ Papers", short: "PYQs" },
   { to: "/mock-tests", label: "Mock Tests" },
+  { to: "/practice", label: "Practice" },
   { to: "/daily-quiz", label: "Daily Quiz" },
 ];
 

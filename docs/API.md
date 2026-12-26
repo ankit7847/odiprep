@@ -115,3 +115,10 @@ All responses: `{ success, data, message }`. Lists support `?page=1&limit=20`.
 
 ## Status codes
 200 ok · 201 created · 400 bad input · 401 not logged in · 403 not allowed · 404 not found · 409 duplicate · 410 test time over · 500 server error
+
+## Practice (topic-wise) — `/api/practice`
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/:exam` | — | Subjects → topics (study order, extra last) with question counts by difficulty |
+| POST | `/start` | 👤 | `{ exam, topic, difficulty, count: 10 \| 20 }` → makes a practice set for the student (unseen questions first), returns `{ slug }`; start it like any test |
+| GET | `/:exam/history` | 👤 | My recent practice sets with scores |

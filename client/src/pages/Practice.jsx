@@ -58,7 +58,7 @@ export default function Practice() {
   const history = useApi(user ? `/practice/${slug}/history` : null);
 
   const [subjectSlug, setSubjectSlug] = useState(null);
-  const [count, setCount] = useState(10);
+  const [count, setCount] = useState("all");
   const [busy, setBusy] = useState(null);
   const [startError, setStartError] = useState("");
 

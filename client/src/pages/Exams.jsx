@@ -5,7 +5,7 @@ import { ErrorState, Loading } from "../components/ui/PageState";
 import { examCards } from "../data/homeContent";
 
 // Exam picker, used for /exams, /pyq and /mock-tests
-export default function Exams({ title = "Choose your exam", subtitle = "Start with a previous-year paper or a timed mock." }) {
+export default function Exams({ title = "Choose your exam", subtitle = "Start with a previous-year paper or a timed mock.", linkTo, linkLabel = "View papers" }) {
   const { data: exams, error, loading, reload } = useApi("/exams");
 
   return (
@@ -26,7 +26,7 @@ export default function Exams({ title = "Choose your exam", subtitle = "Start wi
             return (
               <li key={e._id}>
                 <Link
-                  to={`/exams/${e.slug}`}
+                  to={linkTo ? linkTo(e.slug) : `/exams/${e.slug}`}
                   className="group flex h-full flex-col gap-3.5 rounded-2xl border border-line bg-white p-5 shadow-card transition-colors hover:border-brand/40 md:p-6"
                 >
                   {Icon && <Icon className="size-[25px] text-brand" strokeWidth={1.75} aria-hidden="true" />}
@@ -39,7 +39,7 @@ export default function Exams({ title = "Choose your exam", subtitle = "Start wi
                       {total ? `${e.testCounts.pyq} PYQs · ${e.testCounts.mock} mocks` : "Papers coming soon"}
                     </span>
                     <span className="flex min-h-11 items-center gap-1.5 text-xs font-bold text-brand">
-                      View papers <ArrowUpRight className="size-4" aria-hidden="true" />
+                      {linkLabel} <ArrowUpRight className="size-4" aria-hidden="true" />
                     </span>
                   </span>
                 </Link>

@@ -24,6 +24,33 @@ const subjects = {
   mathematics: { en: "Mathematics", od: "ଗଣିତ", topics: ["Number System", "Profit and Loss", "Mensuration"] },
   "general-studies": { en: "General Studies", od: "ସାଧାରଣ ଅଧ୍ୟୟନ", topics: ["Indian History", "Indian Polity", "Science"] },
   odia: { en: "Odia", od: "ଓଡ଼ିଆ", topics: ["Grammar", "Vocabulary", "Translation"] },
+  // Topic-wise practice. Topics are listed in study order; "extra: true" = beyond the B.Ed syllabus (shown last)
+  geography: {
+    en: "Geography",
+    od: "ଭୂଗୋଳ",
+    topics: [
+      "Geographical Location of India",
+      "Physical Features of India",
+      "The Himalayan Mountains",
+      "Northern Plains of India",
+      "Peninsular Plateau",
+      "Rivers of India",
+      "Lakes, Waterfalls and Dams",
+      "Climate of India",
+      "Soils of India",
+      "Natural Vegetation and Forests",
+      "Wildlife and National Parks",
+      "Agriculture of India",
+      "Minerals of India",
+      "Coastal Geography of India",
+      { name: "Industries of India", extra: true },
+      { name: "Population Geography", extra: true },
+      { name: "Transport and Communication", extra: true },
+      { name: "Important Geographical Superlatives", extra: true },
+      { name: "World Geography Basics", extra: true },
+      { name: "Odisha Geography", extra: true },
+    ],
+  },
 };
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -39,10 +66,11 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g
       { $set: { slug: s, name: { en: info.en, od: info.od } } },
       { upsert: true, new: true }
     );
-    for (const t of info.topics) {
+    for (const [i, raw] of info.topics.entries()) {
+      const t = typeof raw === "string" ? { name: raw } : raw;
       await Topic.updateOne(
-        { subject: subj._id, slug: slug(t) },
-        { $set: { subject: subj._id, slug: slug(t), name: { en: t } } },
+        { subject: subj._id, slug: slug(t.name) },
+        { $set: { subject: subj._id, slug: slug(t.name), name: { en: t.name }, order: i, extra: Boolean(t.extra) } },
         { upsert: true }
       );
     }

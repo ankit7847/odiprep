@@ -213,7 +213,7 @@ export default function Dashboard() {
             subtitle="A little practice, every day · Last 13 weeks"
             badge={<Pill tone={streak.current ? "warn" : "muted"}>{streak.current}-day streak</Pill>}
           >
-            <StreakCalendar days={calendar.days} />
+            <StreakCalendar days={calendar.days} joinedAt={user?.createdAt} />
             <p className="text-[11px] text-muted">
               {streak.activeToday
                 ? "You practised today. Keep it going!"

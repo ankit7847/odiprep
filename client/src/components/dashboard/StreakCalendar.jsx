@@ -1,7 +1,11 @@
 import { useEffect, useRef } from "react";
 
-// GitHub-style practice calendar: one column per week (Mon–Sun), last 13 weeks.
-const LEVEL = ["#f6f7fb", "#dde1fc", "#a7b0f5", "#2336c4"];
+// Practice calendar: one column per week (Mon–Sun), last 13 weeks.
+// Green = practised that day (darker = more questions), red = missed a day since joining,
+// grey = before you joined, or today when you have not practised yet.
+const GREEN = ["#b7e4c7", "#52b788", "#1b7a4f"]; // levels 1–3
+const RED = "#f6b8b0";
+const GREY = "#f1f2f6";
 const ROW_LABELS = ["M", "", "W", "", "F", "", "S"];
 const MONTHS = [
   "Jan",
@@ -25,7 +29,18 @@ export function calendarDays(weeks = 13) {
   return (weeks - 1) * 7 + mondayIndex + 1;
 }
 
-export default function StreakCalendar({ days }) {
+const istToday = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+const istDate = (iso) => new Date(new Date(iso).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+
+function cellColor(d, today, joined) {
+  if (d.level > 0) return GREEN[Math.min(d.level, 3) - 1];
+  if (d.date >= today || (joined && d.date < joined)) return GREY;
+  return RED;
+}
+
+export default function StreakCalendar({ days, joinedAt }) {
+  const today = istToday();
+  const joined = joinedAt ? istDate(joinedAt) : null;
   // On narrow screens the grid scrolls; start scrolled to the latest week
   const scrollRef = useRef(null);
   useEffect(() => {
@@ -71,8 +86,8 @@ export default function StreakCalendar({ days }) {
                   <span
                     key={col}
                     className="h-5 rounded-[3px]"
-                    style={{ background: LEVEL[d.level] }}
-                    title={`${d.date}: ${d.questions ? `${d.questions} questions, ${d.tests} test${d.tests === 1 ? "" : "s"}` : "no practice"}`}
+                    style={{ background: cellColor(d, today, joined) }}
+                    title={`${d.date}: ${d.questions ? `${d.questions} questions, ${d.tests} test${d.tests === 1 ? "" : "s"}` : cellColor(d, today, joined) === RED ? "missed" : "no practice"}`}
                   />
                 );
               })}
@@ -80,17 +95,16 @@ export default function StreakCalendar({ days }) {
           ))}
         </div>
       </div>
-      <div className="mt-2.5 flex items-center gap-[5px] text-[11px] text-muted">
-        Less
-        {LEVEL.map((c) => (
-          <span
-            key={c}
-            className="size-2.5 rounded-sm"
-            style={{ background: c }}
-            aria-hidden="true"
-          />
-        ))}
-        More
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
+        <span className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-sm" style={{ background: GREEN[2] }} aria-hidden="true" /> Practised
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-sm" style={{ background: RED }} aria-hidden="true" /> Missed
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-sm" style={{ background: GREY }} aria-hidden="true" /> Not started yet
+        </span>
       </div>
     </div>
   );

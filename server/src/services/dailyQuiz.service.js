@@ -1,16 +1,31 @@
 // Daily Quiz: one short quiz per exam per day (IST), made automatically the first time
 // anyone opens the Daily Quiz page that day. An admin can still make one by hand:
 // any published daily_quiz test of that exam whose slug ends with today's date wins.
-const { Exam, Test, Question, Attempt } = require("../models");
+const { Exam, Subject, Test, Question, Attempt } = require("../models");
 const { istDate } = require("../utils/date");
 
-const QUIZ_SIZE = 10;
-const QUIZ_MINUTES = 10;
+// 25 questions, mixed across the B.Ed sections. If a section has too few questions,
+// the quiz is topped up from any other subject of the exam.
+const QUIZ_MIX = [
+  { title: "English", subjects: ["english"], count: 4 },
+  { title: "Odia", subjects: ["odia"], count: 3 },
+  { title: "Teaching Aptitude", subjects: ["teaching-aptitude"], count: 4 },
+  { title: "Education & General Awareness", subjects: ["education", "general-studies"], count: 4 },
+  { title: "Reasoning", subjects: ["reasoning"], count: 3 },
+  { title: "History & Political Science", subjects: ["history", "indian-polity"], count: 4 },
+  { title: "Geography & Economics", subjects: ["geography", "economics"], count: 3 },
+];
+const QUIZ_SIZE = QUIZ_MIX.reduce((n, m) => n + m.count, 0); // 25
+const QUIZ_MINUTES = 25;
 const MIN_QUESTIONS = 5; // below this the exam has no quiz yet
 const FRESH_DAYS = 30; // avoid repeating questions used in the last 30 daily quizzes
 
 const FINISHED = ["submitted", "auto_submitted"];
 
+const sample = (match, size) =>
+  size > 0 ? Question.aggregate([{ $match: match }, { $sample: { size } }, { $project: { _id: 1 } }]) : [];
+
+// Returns [{ title, questions: [ids] }] — one section per part of the mix
 async function pickQuestions(examId) {
   // Questions used by recent daily quizzes of this exam
   const recent = await Test.find({ exam: examId, type: "daily_quiz" })
@@ -20,27 +35,38 @@ async function pickQuestions(examId) {
     .lean();
   const used = recent.flatMap((t) => t.sections.flatMap((s) => s.questions));
 
+  const slugs = [...new Set(QUIZ_MIX.flatMap((m) => m.subjects))];
+  const subjects = await Subject.find({ slug: { $in: slugs } }).select("_id slug").lean();
+  const idOf = Object.fromEntries(subjects.map((s) => [s.slug, s._id]));
+
   const base = { exam: examId, status: "published" };
-  let picked = await Question.aggregate([
-    { $match: { ...base, _id: { $nin: used } } },
-    { $sample: { size: QUIZ_SIZE } },
-    { $project: { _id: 1, subject: 1 } },
-  ]);
-  if (picked.length < QUIZ_SIZE) {
-    // Small question bank: top up with already-used questions
-    const more = await Question.aggregate([
-      { $match: { ...base, _id: { $nin: picked.map((q) => q._id) } } },
-      { $sample: { size: QUIZ_SIZE - picked.length } },
-      { $project: { _id: 1, subject: 1 } },
-    ]);
-    picked = picked.concat(more);
+  const taken = [];
+  const sections = [];
+  for (const part of QUIZ_MIX) {
+    const subj = part.subjects.map((s) => idOf[s]).filter(Boolean);
+    let got = [];
+    if (subj.length) {
+      got = await sample({ ...base, subject: { $in: subj }, _id: { $nin: [...used, ...taken] } }, part.count);
+      if (got.length < part.count) // small bank: allow questions from older quizzes
+        got = got.concat(await sample({ ...base, subject: { $in: subj }, _id: { $nin: [...taken, ...got.map((q) => q._id)] } }, part.count - got.length));
+    }
+    got.forEach((q) => taken.push(q._id));
+    sections.push({ title: part.title, subject: subj[0], questions: got.map((q) => q._id), want: part.count });
   }
-  return picked;
+
+  // Top up missing questions from any subject, so the quiz always has 25 if the bank allows
+  let missing = QUIZ_SIZE - taken.length;
+  if (missing > 0) {
+    let extra = await sample({ ...base, _id: { $nin: [...used, ...taken] } }, missing);
+    if (extra.length < missing) extra = extra.concat(await sample({ ...base, _id: { $nin: [...taken, ...extra.map((q) => q._id)] } }, missing - extra.length));
+    if (extra.length) sections.push({ title: "Mixed", questions: extra.map((q) => q._id) });
+  }
+  return sections.filter((s) => s.questions.length).map(({ want, ...s }) => s);
 }
 
 async function createQuiz(exam, date, slug) {
-  const picked = await pickQuestions(exam._id);
-  if (picked.length < MIN_QUESTIONS) return null;
+  const sections = await pickQuestions(exam._id);
+  if (sections.reduce((n, s) => n + s.questions.length, 0) < MIN_QUESTIONS) return null;
 
   const [y, m, d] = date.split("-");
   const test = new Test({
@@ -50,7 +76,7 @@ async function createQuiz(exam, date, slug) {
     type: "daily_quiz",
     durationMinutes: QUIZ_MINUTES,
     marking: exam.marking || { correct: 1, negative: 0.25 },
-    sections: [{ title: "Daily Quiz", questions: picked.map((q) => q._id) }],
+    sections,
     isPublished: true,
     publishedAt: new Date(),
   });
@@ -143,4 +169,4 @@ async function today(userId, examSlug) {
   return { date, nextQuizAt: new Date(nextMidnightIst), items };
 }
 
-module.exports = { today, getOrCreateToday, pickQuestions, QUIZ_SIZE };
+module.exports = { today, getOrCreateToday, pickQuestions, QUIZ_SIZE, QUIZ_MIX };

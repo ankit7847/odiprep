@@ -33,7 +33,10 @@ async function register({ name, email, password }) {
 async function login({ email, password }) {
   const user = await User.findOne({ email }).select("+password");
   // Same message for wrong email or wrong password (don't reveal which emails exist)
-  if (!user || !user.password || !(await bcrypt.compare(password, user.password))) {
+  if (user && !user.password) {
+    throw new ApiError(401, "This account was made with Google. Use 'Continue with Google', or set a password with 'Forgot password'.");
+  }
+  if (!user || !(await bcrypt.compare(password, user.password))) {
     throw new ApiError(401, "Wrong email or password");
   }
   if (!user.isActive) throw new ApiError(403, "Account is disabled");

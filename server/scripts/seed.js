@@ -23,7 +23,25 @@ const subjects = {
   // Section names used in OSSSC papers
   mathematics: { en: "Mathematics", od: "ଗଣିତ", topics: ["Number System", "Profit and Loss", "Mensuration"] },
   "general-studies": { en: "General Studies", od: "ସାଧାରଣ ଅଧ୍ୟୟନ", topics: ["Indian History", "Indian Polity", "Science"] },
-  odia: { en: "Odia", od: "ଓଡ଼ିଆ", topics: ["Grammar", "Vocabulary", "Translation"] },
+  odia: {
+    en: "Odia",
+    od: "ଓଡ଼ିଆ",
+    topics: [
+      { name: "Karaka", od: "କାରକ" },
+      { name: "Bibhakti", od: "ବିଭକ୍ତି" },
+      { name: "Samasa", od: "ସମାସ" },
+      { name: "Odia Dhwani", od: "ଓଡ଼ିଆ ଧ୍ୱନି" },
+      { name: "Word Formation", od: "ଶବ୍ଦ ଗଠନ" },
+      { name: "Syntax", od: "ବାକ୍ୟ ଗଠନ" },
+      { name: "Spelling Correction", od: "ବନାନ ଶୁଦ୍ଧି" },
+      { name: "Punctuation", od: "ଯତିଚିହ୍ନ" },
+      { name: "Sandhi Bichhed", od: "ସନ୍ଧି ବିଚ୍ଛେଦ" },
+      { name: "Rudhi and Lokabani", od: "ରୂଢ଼ି ଓ ଲୋକବାଣୀ" },
+      "Grammar", // older mixed questions
+      "Vocabulary",
+      "Translation",
+    ],
+  },
   // Topic-wise practice. Topics are listed in study order; "extra: true" = beyond the B.Ed syllabus (shown last)
   // Daily quiz sections (B.Ed)
   "teaching-aptitude": {
@@ -128,7 +146,7 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g
       const t = typeof raw === "string" ? { name: raw } : raw;
       await Topic.updateOne(
         { subject: subj._id, slug: slug(t.name) },
-        { $set: { subject: subj._id, slug: slug(t.name), name: { en: t.name }, order: i, extra: Boolean(t.extra) } },
+        { $set: { subject: subj._id, slug: slug(t.name), name: { en: t.name, ...(t.od && { od: t.od }) }, order: i, extra: Boolean(t.extra) } },
         { upsert: true }
       );
     }

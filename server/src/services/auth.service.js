@@ -78,7 +78,14 @@ async function forgotPassword({ email }) {
   await sendEmail({
     to: user.email,
     subject: "Reset your OdiPrep password",
-    text: `Click to reset your password (valid for 30 minutes):\n${link}`,
+    text: `Hi ${user.name || ""},\n\nOpen this link to set a new password (valid for 30 minutes):\n${link}\n\nIf you did not ask for this, you can ignore this email.\n\nOdiPrep`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;color:#101935">
+      <h2 style="color:#2336c4;margin:0 0 12px">OdiPrep</h2>
+      <p>Hi ${user.name || ""},</p>
+      <p>Tap the button to set a new password. The link works for 30 minutes.</p>
+      <p style="margin:24px 0"><a href="${link}" style="background:#2336c4;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Reset password</a></p>
+      <p style="font-size:12px;color:#66708a">If you did not ask for this, ignore this email.</p>
+    </div>`,
   });
 }
 

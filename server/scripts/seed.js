@@ -26,7 +26,21 @@ const subjects = {
   odia: { en: "Odia", od: "ଓଡ଼ିଆ", topics: ["Grammar", "Vocabulary", "Translation"] },
   // Topic-wise practice. Topics are listed in study order; "extra: true" = beyond the B.Ed syllabus (shown last)
   // Daily quiz sections (B.Ed)
-  "teaching-aptitude": { en: "Teaching Aptitude", od: "ଶିକ୍ଷଣ ଦକ୍ଷତା", topics: ["Teaching Aptitude"] },
+  "teaching-aptitude": {
+    en: "Teaching Aptitude",
+    od: "ଶିକ୍ଷଣ ଦକ୍ଷତା",
+    topics: [
+      "Teaching: Concept and Objectives",
+      "Qualities and Responsibilities of a Teacher",
+      "Teaching Methods",
+      "Learner and Learning Process",
+      "Educational Psychology",
+      "Classroom Management",
+      "Evaluation and Assessment",
+      "Inclusive Education",
+      "Teaching Aptitude", // mixed questions used by the daily quiz
+    ],
+  },
   education: { en: "Education & General Awareness", od: "ଶିକ୍ଷା ଓ ସାଧାରଣ ସଚେତନତା", topics: ["Education"] },
   history: { en: "History", od: "ଇତିହାସ", topics: ["Indian History"] },
   economics: { en: "Economics", od: "ଅର୍ଥନୀତି", topics: ["Indian Economy"] },

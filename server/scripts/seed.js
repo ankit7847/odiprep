@@ -42,7 +42,22 @@ const subjects = {
     ],
   },
   education: { en: "Education & General Awareness", od: "ଶିକ୍ଷା ଓ ସାଧାରଣ ସଚେତନତା", topics: ["Education"] },
-  history: { en: "History", od: "ଇତିହାସ", topics: ["Indian History"] },
+  history: {
+    en: "History",
+    od: "ଇତିହାସ",
+    topics: [
+      "Arrival of Europeans in India",
+      "British Expansion in India",
+      "Revolt of 1857",
+      "Social and Religious Reform Movements",
+      "Indian Struggle for Freedom",
+      "Revolutionary Movements",
+      "Constitutional Development under British Rule",
+      "Towards Independence",
+      "Governors-General and Viceroys",
+      "Indian History", // mixed questions used by the daily quiz
+    ],
+  },
   economics: { en: "Economics", od: "ଅର୍ଥନୀତି", topics: ["Indian Economy"] },
   "indian-polity": {
     en: "Indian Polity",

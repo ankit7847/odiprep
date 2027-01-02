@@ -25,6 +25,11 @@ const subjects = {
   "general-studies": { en: "General Studies", od: "ସାଧାରଣ ଅଧ୍ୟୟନ", topics: ["Indian History", "Indian Polity", "Science"] },
   odia: { en: "Odia", od: "ଓଡ଼ିଆ", topics: ["Grammar", "Vocabulary", "Translation"] },
   // Topic-wise practice. Topics are listed in study order; "extra: true" = beyond the B.Ed syllabus (shown last)
+  // Daily quiz sections (B.Ed)
+  "teaching-aptitude": { en: "Teaching Aptitude", od: "ଶିକ୍ଷଣ ଦକ୍ଷତା", topics: ["Teaching Aptitude"] },
+  education: { en: "Education & General Awareness", od: "ଶିକ୍ଷା ଓ ସାଧାରଣ ସଚେତନତା", topics: ["Education"] },
+  history: { en: "History", od: "ଇତିହାସ", topics: ["Indian History"] },
+  economics: { en: "Economics", od: "ଅର୍ଥନୀତି", topics: ["Indian Economy"] },
   "indian-polity": {
     en: "Indian Polity",
     od: "ଭାରତୀୟ ରାଜନୀତି",

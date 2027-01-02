@@ -3,6 +3,8 @@ import Layout from "./components/layout/Layout";
 import RequireAuth from "./components/layout/RequireAuth";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import Register from "./pages/Register";
 import Exams from "./pages/Exams";
 import ExamDetail from "./pages/ExamDetail";
@@ -59,7 +61,8 @@ export default function App() {
 
         {/* Next pages */}
         <Route path="daily-quiz" element={<DailyQuiz />} />
-        <Route path="forgot-password" element={<ComingSoon title="Reset your password" />} />
+        <Route path="forgot-password" element={<ForgotPassword />} />
+        <Route path="reset-password" element={<ResetPassword />} />
         <Route
           path="dashboard"
           element={
